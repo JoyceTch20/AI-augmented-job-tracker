@@ -28,7 +28,7 @@ from careerpilot.bootstrap import Container, build_container
 from careerpilot.identity.application.ports import OidcProvider
 from careerpilot.main import create_app
 from careerpilot.settings import Settings
-from tests.fakes import FakeOidcProvider
+from tests.fakes import FakeOidcProvider, FakeScanner
 
 API_ROOT = Path(__file__).resolve().parents[1]
 APP_ROLE = "careerpilot_app_test"
@@ -47,7 +47,7 @@ def _asyncpg_dsn(sqlalchemy_url: str) -> str:
 
 
 @pytest.fixture(scope="session")
-def test_db() -> Iterator[DbFixture]:
+def test_db(tmp_path_factory: pytest.TempPathFactory) -> Iterator[DbFixture]:
     admin_dsn = os.environ.get("CP_TEST_ADMIN_DSN")
     if not admin_dsn:
         if os.environ.get("CP_REQUIRE_DB") == "1":
@@ -99,6 +99,7 @@ def test_db() -> Iterator[DbFixture]:
             # Every test client shares one IP: keep IP limits out of the way except where tested.
             ip_login_limit=100_000,
             ip_register_limit=100_000,
+            storage_dir=str(tmp_path_factory.mktemp("storage")),
         )
         yield DbFixture(_asyncpg_dsn(owner_str), _asyncpg_dsn(app_str), settings)
     finally:
@@ -115,7 +116,10 @@ async def _started_container(
 ) -> Container:
     # In-memory queue: tests run the worker explicitly with `run_jobs(client)`.
     container = build_container(
-        settings, queue_connector=InMemoryConnector(), oidc_providers=oidc_providers or {}
+        settings,
+        queue_connector=InMemoryConnector(),
+        oidc_providers=oidc_providers or {},
+        scanner=FakeScanner(),
     )
     await container.start()
     return container

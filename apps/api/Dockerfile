@@ -11,7 +11,8 @@ COPY migrations ./migrations
 RUN uv sync --frozen --no-dev
 
 FROM python:3.12-slim
-RUN useradd --system --uid 10001 --home /app careerpilot
+RUN useradd --system --uid 10001 --home /app careerpilot \
+    && install -d -o careerpilot -g careerpilot -m 0700 /data/storage
 WORKDIR /app
 COPY --from=build --chown=careerpilot /app /app
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1

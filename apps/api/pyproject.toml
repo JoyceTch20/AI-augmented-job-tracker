@@ -20,6 +20,10 @@ dependencies = [
   "psycopg[binary,pool]>=3.3",
   "pyjwt[crypto]>=2.10",
   "httpx>=0.28",
+  "pypdf>=6.0",
+  "python-docx>=1.2",
+  "pylatexenc>=2.10",
+  "python-multipart>=0.0.20",
 ]
 
 [dependency-groups]
@@ -49,7 +53,7 @@ select = ["E", "F", "W", "I", "UP", "B", "S", "ASYNC", "RUF", "SIM", "PTH", "N"]
 ignore = ["B008"]  # FastAPI Depends() in defaults is idiomatic
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "S105", "S106", "S608", "E501"]
+"tests/**" = ["S101", "S105", "S106", "S608", "E501", "ASYNC240"]  # blocking file checks are fine in tests
 "migrations/**" = ["S608", "E501"]
 
 [tool.mypy]
@@ -58,6 +62,10 @@ plugins = ["pydantic.mypy"]
 strict = true
 packages = ["careerpilot"]
 mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["pylatexenc.*", "docx.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -74,18 +82,36 @@ include_external_packages = true
 name = "Module layers: api -> infrastructure -> application -> domain"
 type = "layers"
 layers = ["api", "infrastructure", "application", "domain"]
-containers = ["careerpilot.identity", "careerpilot.governance", "careerpilot.orchestration"]
+containers = [
+  "careerpilot.identity",
+  "careerpilot.governance",
+  "careerpilot.orchestration",
+  "careerpilot.knowledge",
+  "careerpilot.documents",
+]
 
 [[tool.importlinter.contracts]]
 name = "Domain layers are framework-free"
 type = "forbidden"
-source_modules = ["careerpilot.identity.domain", "careerpilot.governance.domain", "careerpilot.orchestration.domain"]
+source_modules = [
+  "careerpilot.identity.domain",
+  "careerpilot.governance.domain",
+  "careerpilot.orchestration.domain",
+  "careerpilot.knowledge.domain",
+  "careerpilot.documents.domain",
+]
 forbidden_modules = ["fastapi", "sqlalchemy", "asyncpg", "starlette", "langgraph", "procrastinate", "careerpilot.shared.infrastructure"]
 
 [[tool.importlinter.contracts]]
 name = "Application layers do not touch frameworks"
 type = "forbidden"
-source_modules = ["careerpilot.identity.application", "careerpilot.governance.application", "careerpilot.orchestration.application"]
+source_modules = [
+  "careerpilot.identity.application",
+  "careerpilot.governance.application",
+  "careerpilot.orchestration.application",
+  "careerpilot.knowledge.application",
+  "careerpilot.documents.application",
+]
 forbidden_modules = ["fastapi", "sqlalchemy", "asyncpg", "starlette", "langgraph", "procrastinate", "psycopg"]
 
 [[tool.importlinter.contracts]]
@@ -103,5 +129,25 @@ forbidden_modules = ["careerpilot.orchestration"]
 [[tool.importlinter.contracts]]
 name = "LangGraph stays inside orchestration infrastructure"
 type = "forbidden"
-source_modules = ["careerpilot.identity", "careerpilot.governance", "careerpilot.orchestration.domain", "careerpilot.orchestration.application", "careerpilot.orchestration.api"]
+source_modules = [
+  "careerpilot.identity",
+  "careerpilot.governance",
+  "careerpilot.knowledge",
+  "careerpilot.documents",
+  "careerpilot.orchestration.domain",
+  "careerpilot.orchestration.application",
+  "careerpilot.orchestration.api",
+]
 forbidden_modules = ["langgraph"]
+
+[[tool.importlinter.contracts]]
+name = "Knowledge is independent of identity, governance and orchestration"
+type = "forbidden"
+source_modules = ["careerpilot.knowledge"]
+forbidden_modules = ["careerpilot.identity", "careerpilot.governance", "careerpilot.orchestration"]
+
+[[tool.importlinter.contracts]]
+name = "Documents depends only on shared and governance (audit)"
+type = "forbidden"
+source_modules = ["careerpilot.documents"]
+forbidden_modules = ["careerpilot.identity", "careerpilot.knowledge", "careerpilot.orchestration"]

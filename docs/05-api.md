@@ -31,25 +31,37 @@
 | DELETE | `/me` | account deletion (re-auth required) |
 
 ### Profile & knowledge
+As built in Phase 1 part A. Paths are under `/api/v1`.
+
 | Method | Path | Purpose |
 |---|---|---|
-| GET/PUT | `/profile` | identity, contact, headline |
-| GET/PUT | `/profile/preferences` | job preferences |
-| CRUD | `/profile/experiences`, `/profile/experiences/{id}/achievements` | |
-| CRUD | `/profile/educations`, `/projects`, `/skills`, `/certifications`, `/languages`, `/company-preferences` | |
-| GET | `/profile/suggestions` | pending AI-extracted fact suggestions |
-| POST | `/profile/suggestions/{id}/accept` · `/reject` | validate → `user_validated` |
-| GET | `/profile/facts/{table}/{id}/history` | revision history |
-| GET | `/onboarding` · PUT `/onboarding/step/{step}` | resumable onboarding |
+| GET/PUT | `/profile` · GET `/profile/history` | identity, contact, headline (PUT replaces the whole object) |
+| GET/PUT | `/preferences` · GET `/preferences/history` | job preferences |
+| GET | `/facts` | every fact, grouped by kind |
+| GET/POST | `/facts/{kinds}` | list / create, where `{kinds}` is `experiences`, `achievements`, `education`, `projects`, `skills`, `certifications` or `languages`; typed body per kind |
+| PUT/DELETE | `/facts/{kinds}/{id}` | edit (a machine-made fact becomes `user_validated`) / delete (an experience takes its achievements with it) |
+| POST | `/facts/{kinds}/{id}/validate` | confirm a machine-made fact as is → `user_validated` |
+| GET | `/facts/{id}/history` | revision history |
+| GET | `/suggestions?status=` | fact suggestions (created by agents only) |
+| POST | `/suggestions/{id}/accept` (optional edited `data`) · `/reject` | accept → `user_validated` fact keeping its source quote |
+| GET | `/onboarding` · PUT `/onboarding/step/{step}` | resumable onboarding (part B) |
+
+Errors: `FACT_INVALID` and `REQUEST_INVALID` (422) include `errors: [{loc, msg, type}]`. Other codes: `FACT_DUPLICATE` (409), `FACT_PROTECTED`, `SUGGESTION_DECIDED`.
 
 ### Documents
+As built in Phase 1 part A ([ADR-0010](adr/0010-document-storage-and-processing.md)):
+
 | Method | Path | Purpose |
 |---|---|---|
-| POST | `/documents` (multipart) | upload; returns doc + scan status |
-| GET | `/documents?kind=` · `/documents/{id}` | list/detail |
-| GET | `/documents/{id}/versions` · `/versions/{vid}/download` | short-lived signed URL |
-| POST | `/documents/{id}/extract` | start CV extraction run → suggestions |
-| DELETE | `/documents/{id}` | delete (all versions) |
+| POST | `/documents` (multipart: `file`, `kind`, `title?`) | upload (201); scan and text extraction run in the worker, status updates arrive as `document.status` events |
+| POST | `/documents/{id}/versions` (multipart: `file`) | new version, same kind rules |
+| GET | `/documents` · `/documents/{id}` | list / detail with every version |
+| GET | `/documents/{id}/versions/{vid}/content` | download through the API (attachment, `nosniff`, CSP sandbox, `no-store`); 409 `DOCUMENT_NOT_READY` / `DOCUMENT_BLOCKED` unless scanned clean |
+| GET | `/documents/{id}/versions/{vid}/text` | extracted text; 404 `TEXT_NOT_AVAILABLE` |
+| DELETE | `/documents/{id}` | delete the document, all versions and their files |
+| POST | `/documents/{id}/extract` | start CV extraction run → suggestions (part B) |
+
+Upload errors (422): `FILE_EMPTY`, `FILE_TOO_LARGE`, `FILE_TYPE_REFUSED`, `FILE_INVALID`, `QUOTA_EXCEEDED`.
 
 ### Jobs & matching
 | Method | Path | Purpose |

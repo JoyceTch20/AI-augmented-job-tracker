@@ -105,9 +105,27 @@ Caps and gates are checked before an approval is requested, so the user is never
 7. **Data sent to LLM providers:** a provider with no training on API data, and a DPA. Prompt/response bodies are not stored by default (only metadata in `llm_calls`); debug capture is opt-in per user and time-limited.
 
 ## 6. File handling
-- Allowed types: PDF, DOCX, TEX, ZIP (LaTeX projects, max 50 entries), PNG/JPG (certificates). Magic-byte sniffing, max 10 MB per file, 200 MB per user (MVP).
-- ClamAV scan before any processing. Status `pending` files can't be parsed or downloaded.
-- Parsing (pdfminer/pypdf, python-docx, zip extraction with path-traversal and ratio checks) happens in the worker with resource limits.
+As built in Phase 1 ([ADR-0010](adr/0010-document-storage-and-processing.md)):
+- **Accepted types**, decided by content (magic bytes), never by name or browser:
+  - CV: PDF, DOCX, TEX.
+  - Certificate: PDF, PNG, JPEG.
+  - Evidence and other: PDF, DOCX, PNG, JPEG.
+  - ZIP LaTeX projects are not accepted yet (Phase 4).
+- **Limits:** 10 MB per file, read with a bounded read; 200 MB per user. DOCX archives are checked before they are opened: at most 1000 entries, 50 MB uncompressed, ratio 100, no absolute or `..` paths.
+- **ClamAV scan before any use.**
+  - `pending`, `infected` and `failed` versions cannot be downloaded or parsed. Infected bytes are deleted at once.
+  - An unreachable scanner is retried for about 1.5 hours, then the version is marked `failed`, never clean.
+  - Production refuses to start without `CP_CLAMAV_HOST`. The dev fallback is labelled "not virus-scanned" in the UI.
+- **Storage:**
+  - Keys are built from ids only and validated again (no path can leave the root).
+  - Files are written atomically with mode 0600.
+  - Display names are sanitised: no path, no quotes or control characters.
+- **Downloads** stream through the API as attachments with `X-Content-Type-Options: nosniff`, `Content-Security-Policy: sandbox; default-src 'none'` and `Cache-Control: private, no-store`. Baseline security headers never override a route's own.
+- **Parsing** (pypdf, python-docx, pylatexenc) runs in a child process of the worker:
+  - CPU limit (20 s), plus an address-space limit enforced on Linux (1 GB);
+  - wall-clock timeout (30 s);
+  - minimal environment.
+  - PDFs are read up to 30 pages; encrypted PDFs are refused. LaTeX comments are dropped. Text is capped at 100 000 characters.
 - LaTeX compile in `latex-sandbox`: Tectonic with no shell-escape, `--untrusted`, bundle pre-cached, **network disabled** (`network_mode: none`), read-only root FS, tmpfs workdir, 30 s CPU limit, 512 MB memory. Template rendering escapes all content (`\`, `{`, `}`, `$`, `&`, `#`, `^`, `_`, `~`, `%`) via a tested filter.
 - Generated content rendered in the UI is sanitised (Markdown → safe HTML, no raw HTML).
 

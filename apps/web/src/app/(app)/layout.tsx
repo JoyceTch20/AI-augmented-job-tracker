@@ -13,6 +13,9 @@ import { cn } from "@/lib/utils";
 
 const NAV = [
   { href: "/dashboard", label: "Dashboard" },
+  { href: "/profile", label: "Profile" },
+  { href: "/experience", label: "Background" },
+  { href: "/documents", label: "Documents" },
   { href: "/approvals", label: "Approvals" },
   { href: "/settings/permissions", label: "Permissions" },
   { href: "/settings/activity", label: "Activity log" },

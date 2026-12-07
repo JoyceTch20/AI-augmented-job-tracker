@@ -83,29 +83,25 @@ erDiagram
 | `llm_calls` | id, user_id, run_id, purpose, provider, model, input_tokens, output_tokens, cost_micros, latency_ms, cache_hit, created_at |
 
 ### Profile & knowledge (User Profile Memory + Professional Knowledge Memory)
+As built in Phase 1 ([ADR-0009](adr/0009-knowledge-facts-as-validated-json.md)): one `facts` table validated per kind in the domain, instead of one table per kind.
+
 | Table | Key columns |
 |---|---|
-| `profiles` | user_id (PK), first_name, last_name, phone, email_public, linkedin_url, city, country, mobility jsonb, headline, summary, work_authorization jsonb |
-| `job_preferences` | user_id, target_titles text[], industries text[], contract_types enum[], salary_min, salary_currency, salary_period, locations jsonb (geo + radius), remote_policy enum, seniority enum[], objectives text, scoring_preset |
-| `company_preferences` | id, user_id, company_name, company_id (nullable), kind (`preferred`/`excluded`) |
-| `experiences` | id, user_id, company, title, employment_type, location, start_ym, end_ym, description, **provenance mixin** |
-| `achievements` | id, experience_id, user_id, text, metrics jsonb, **provenance mixin** |
-| `educations` | id, user_id, institution, degree, field, start_ym, end_ym, grade, **provenance** |
-| `projects` | id, user_id, name, context (`academic`/`personal`/`professional`), description, url, start_ym, end_ym, **provenance** |
-| `skills` | id, canonical_name, kind (`technical`/`soft`/`tool`/`domain`), aliases text[], esco_uri (nullable) (**global**) |
-| `user_skills` | id, user_id, skill_id, proficiency (1–5), years, last_used_ym, **provenance** |
-| `skill_evidence` | id, user_skill_id, user_id, evidence_type (`experience`/`achievement`/`project`/`certification`/`document`), evidence_id |
-| `certifications` | id, user_id, name, issuer, issued_ym, expires_ym, credential_url, document_id, **provenance** |
-| `languages` | id, user_id, language (ISO 639-1), level (CEFR), **provenance** |
-| `fact_suggestions` | id, user_id, target_table, target_id (nullable = new), proposed jsonb, reason, source_document_id, status (`pending`/`accepted`/`rejected`) |
-| `fact_revisions` | append-only change history (see conventions) |
-| `knowledge_chunks` | id, user_id, entity_type, entity_id, content, embedding `vector(1024)`, embedding_model, content_sha256. Index: HNSW `vector_cosine_ops` |
+| `profiles` | user_id (PK), data jsonb (`ProfileFields`: names, headline, summary, public email, phone, LinkedIn/website URLs, city, country ISO-2, relocation, work authorisation), updated_at |
+| `job_preferences` | user_id (PK), data jsonb (`PreferenceFields`: objectives, target titles, industries, seniority[], contract types[], remote policy, locations [{label, radius_km}], salary min/currency/period, preferred/excluded companies), updated_at |
+| `facts` | id, user_id, kind (`experience`/`achievement`/`education`/`project`/`skill`/`certification`/`language`), parent_id (achievement → experience, composite FK with user_id, cascade), data jsonb (per-kind schema), provenance, source_document_id (composite FK → documents, set null on delete), source_span jsonb, confidence, validated_at, created_at, updated_at. Unique: lower(skill name), language, per user |
+| `fact_suggestions` | id, user_id, kind, target_id (nullable = new fact; cascade), proposed jsonb, reason, provenance, source_document_id, source_span, confidence, status (`pending`/`accepted`/`rejected`), created_by (`agent:*` only), decided_at, fact_id |
+| `fact_revisions` | bigserial id, user_id, entity (`fact`/`profile`/`preferences`), entity_id, op (`create`/`update`/`validate`/`delete`), actor, before/after jsonb, reason, created_at. **Append-only**: the app role has SELECT/INSERT only |
+
+Deferred: global `skills` + `skill_evidence` (Phase 3, with matching), `company_preferences` as a table (lists in `job_preferences` for now), `knowledge_chunks` embeddings (Phase 3).
 
 ### Documents
+As built in Phase 1 ([ADR-0010](adr/0010-document-storage-and-processing.md)):
+
 | Table | Key columns |
 |---|---|
-| `documents` | id, user_id, kind (`cv_upload`/`latex_source`/`certificate`/`generated_pdf`/`evidence`/`other`), title, current_version_id, retention_until |
-| `document_versions` | id, document_id, user_id, version_no, storage_key, mime_type, size_bytes, sha256, scan_status (`pending`/`clean`/`infected`), extracted_text_key, created_by (user/agent) |
+| `documents` | id, user_id, kind (`cv`/`certificate`/`evidence`/`other`; generated documents come in Phase 4), title, current_version_id, created_at, updated_at |
+| `document_versions` | id, document_id (composite FK with user_id, cascade), user_id, version_no, storage_key, filename (sanitised), media_type (sniffed), size_bytes, sha256, scan_status (`pending`/`clean`/`infected`/`failed`), scan_engine, scan_signature, scanned_at, text_status (`not_applicable`/`pending`/`done`/`failed`), text_key, text_chars, text_error, created_by, created_at. Check: text only after a clean scan |
 
 ### Jobs & matching (global vs per-user)
 | Table | Scope | Key columns |

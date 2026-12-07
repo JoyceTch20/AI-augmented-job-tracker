@@ -9,10 +9,13 @@ export type ActivityEvent = { id: string; type: string; at: string; [key: string
 export type StreamState = "connecting" | "open" | "reconnecting";
 
 const MAX_EVENTS = 20;
+/** Event types the stream listens to (named SSE events). */
+export const LIVE_TYPES = ["run.status", "document.status"] as const;
 
 /** Apply one server event to the client cache. Exported for tests. */
 export function invalidationsFor(type: string): readonly (readonly string[])[] {
   if (type === "run.status") return [keys.runs, ["approvals"]];
+  if (type === "document.status") return [["documents"]];
   return [];
 }
 
@@ -40,11 +43,11 @@ export function useActivityStream(): { events: ActivityEvent[]; state: StreamSta
       setEvents((previous) => [event, ...previous.filter((e) => e.id !== event.id)].slice(0, MAX_EVENTS));
       for (const key of invalidationsFor(message.type)) void qc.invalidateQueries({ queryKey: key });
     };
-    source.addEventListener("run.status", onEvent);
+    for (const type of LIVE_TYPES) source.addEventListener(type, onEvent);
     source.onopen = () => setState("open");
     source.onerror = () => setState("reconnecting");
     return () => {
-      source.removeEventListener("run.status", onEvent);
+      for (const type of LIVE_TYPES) source.removeEventListener(type, onEvent);
       source.close();
     };
   }, [qc]);

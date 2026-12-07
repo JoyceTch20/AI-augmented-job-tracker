@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { buildTargetUrl } from "@/app/api/[...path]/route";
 
-import { CSRF_HEADER, csrfMiddleware, readCookie } from "./client";
+import { ApiError, CSRF_HEADER, csrfMiddleware, describeError, readCookie, type FieldError } from "./client";
 
 describe("readCookie", () => {
   it("finds a cookie among others and decodes it", () => {
@@ -38,5 +38,25 @@ describe("BFF proxy target", () => {
   it("rejects traversal segments", () => {
     expect(buildTargetUrl(["v1", "..", "..", "admin"], "", base)).toBeNull();
     expect(buildTargetUrl(["v1", "%2e%2e"], "", base)?.pathname).toBe("/api/v1/%252e%252e");
+  });
+});
+
+describe("describeError", () => {
+  const error = (code: string, errors: FieldError[] = []) =>
+    new ApiError({ status: 422, title: "Validation failed", code, errors });
+
+  it("names fields by their form label in plain words", () => {
+    const e = error("REQUEST_INVALID", [
+      { loc: ["body", "country"], msg: "String should match pattern '^[A-Z]{2}$'", type: "string_pattern_mismatch" },
+      { loc: ["body"], msg: "Value error, The end date must not be before the start", type: "value_error" },
+    ]);
+    expect(describeError(e, { country: "Country" })).toBe(
+      "Please check: Country has the wrong format; The end date must not be before the start.",
+    );
+  });
+
+  it("falls back to the title, and to a generic message for non-API errors", () => {
+    expect(describeError(error("QUOTA_EXCEEDED"))).toBe("Validation failed");
+    expect(describeError(new Error("boom"))).toBe("Something went wrong. Please retry.");
   });
 });
