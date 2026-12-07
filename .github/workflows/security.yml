@@ -28,7 +28,7 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - name: Python dependency audit
         working-directory: apps/api
-        run: uv export --frozen --no-dev --no-hashes -o /tmp/req.txt && uvx pip-audit -r /tmp/req.txt
+        run: uv export --frozen --no-dev --no-emit-project -o /tmp/req.txt && uvx pip-audit --disable-pip --require-hashes -r /tmp/req.txt
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:

@@ -73,7 +73,7 @@ jobs:
       - run: docker build -t careerpilot-api:ci apps/api
       - run: docker build -t careerpilot-web:ci -f apps/web/Dockerfile .
       - name: Scan images
-        uses: aquasecurity/trivy-action@0.33.1
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: image
           image-ref: careerpilot-api:ci
