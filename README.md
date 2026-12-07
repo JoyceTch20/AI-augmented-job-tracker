@@ -1,0 +1,51 @@
+# CareerPilot
+
+AI-assisted, multi-agent job search platform: discovery, explainable matching, truthful tailored CVs and letters, application tracking. Every external action needs explicit user approval.
+
+**Status:** architecture accepted; Phase 0 part A (foundations) implemented. See the [Phase 0 report](docs/phases/phase-0-report.md).
+
+Start with [docs/00-architecture-review.md](docs/00-architecture-review.md). It lists the challenges to the original brief, the recommended MVP cut, and the decisions and questions needed before Phase 0.
+
+| Doc | |
+|---|---|
+| [01 PRD](docs/01-prd.md) | Requirements, MVP vs future |
+| [02 Architecture](docs/02-system-architecture.md) | Containers, modules, flows |
+| [03 Agents](docs/03-agents.md) | Contracts, tools, orchestration |
+| [04 Data model](docs/04-data-model.md) | ERD, provenance, state machine, retention |
+| [05 API](docs/05-api.md) | REST endpoints, conventions |
+| [06 Security](docs/06-security.md) | AuthZ service, approvals, injection, sandboxing |
+| [07 Frontend](docs/07-frontend.md) | Pages, journeys |
+| [08 Risks](docs/08-risks.md) | Risk register, spikes |
+| [09 Roadmap](docs/09-roadmap.md) | Phases 0–9 |
+| [10 Repo structure](docs/10-repo-structure.md) | Monorepo layout |
+| [ADRs](docs/adr/README.md) | Decisions 0001–0007 |
+
+## Development
+
+Requirements: Python 3.12 with [uv](https://docs.astral.sh/uv/), Node 22+ with pnpm, and either Docker or a local PostgreSQL 16.
+
+With Docker:
+
+```bash
+cp .env.example .env   # then set the three passwords
+make up                # postgres, migrations, api :8000, worker, web :3000, mailpit :8025
+```
+
+Without Docker (existing PostgreSQL): create the database and roles as in `infra/postgres/init-roles.sh`, then:
+
+```bash
+cd apps/api && uv sync && uv run alembic upgrade head
+uv run uvicorn careerpilot.main:create_app --factory --port 8000
+uv run python -m careerpilot.worker   # second terminal: runs workflow jobs
+pnpm install && pnpm web:dev
+```
+
+Sign in with Google (optional): create an OAuth client of type "Web application" in Google Cloud, add the redirect URI `http://localhost:3000/api/v1/auth/google/callback`, and set `CP_GOOGLE_CLIENT_ID` and `CP_GOOGLE_CLIENT_SECRET`. Without them the button is hidden and the endpoints answer 404.
+
+Tests: backend integration tests need a PostgreSQL superuser DSN (each run creates and drops a throwaway database):
+
+```bash
+cd apps/api && CP_TEST_ADMIN_DSN=postgresql://postgres:postgres@localhost:5432/postgres uv run pytest
+```
+
+API docs (non-production): http://localhost:8000/api/docs

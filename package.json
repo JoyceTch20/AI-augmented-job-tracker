@@ -1,0 +1,11 @@
+{
+  "name": "careerpilot",
+  "private": true,
+  "packageManager": "pnpm@12.26.0",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "web:dev": "pnpm --filter @careerpilot/web dev",
+    "web:build": "pnpm --filter @careerpilot/web build",
+    "web:check": "pnpm --filter @careerpilot/web check"
+  }
+}

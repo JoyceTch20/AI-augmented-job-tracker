@@ -1,0 +1,84 @@
+# Local stack for Phase 0. Services for later phases (object storage, antivirus, LaTeX
+# sandbox) are added in the phase that first uses them.
+name: careerpilot
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+      CP_OWNER_PASSWORD: ${CP_OWNER_PASSWORD:?set in .env}
+      CP_APP_PASSWORD: ${CP_APP_PASSWORD:?set in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init-roles.sh:/docker-entrypoint-initdb.d/10-init-roles.sh:ro
+    networks: [internal]
+    ports: ["127.0.0.1:5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d careerpilot"]
+      interval: 5s
+      retries: 20
+
+  migrate:
+    build: ./apps/api
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      CP_MIGRATION_DATABASE_URL: postgresql+asyncpg://careerpilot_owner:${CP_OWNER_PASSWORD}@postgres:5432/careerpilot
+      CP_APP_DB_ROLE: careerpilot_app
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [internal]
+
+  # api and worker get only the runtime role (row-level security applies); the owner
+  # credentials stay with `migrate`.
+  api:
+    build: ./apps/api
+    environment: &runtime-env
+      CP_ENV: ${CP_ENV:-dev}
+      CP_DATABASE_URL: postgresql+asyncpg://careerpilot_app:${CP_APP_PASSWORD}@postgres:5432/careerpilot
+      CP_COOKIE_SECURE: ${CP_COOKIE_SECURE:-true}
+      CP_PUBLIC_WEB_URL: ${CP_PUBLIC_WEB_URL:-http://localhost:3000}
+      CP_GOOGLE_CLIENT_ID: ${CP_GOOGLE_CLIENT_ID:-}
+      CP_GOOGLE_CLIENT_SECRET: ${CP_GOOGLE_CLIENT_SECRET:-}
+      # Trust X-Forwarded-For only from containers on the internal network (the web BFF), so
+      # per-IP rate limits see the real client. The edge proxy must append the client IP.
+      FORWARDED_ALLOW_IPS: 172.28.0.0/24
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    networks: [internal]
+    ports: ["127.0.0.1:8000:8000"]
+
+  worker:
+    build: ./apps/api
+    command: ["python", "-m", "careerpilot.worker"]
+    environment: *runtime-env
+    healthcheck:
+      disable: true  # the image's check probes HTTP; the worker serves none
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    networks: [internal]
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    environment:
+      API_INTERNAL_URL: http://api:8000
+    depends_on: [api]
+    networks: [internal]
+    ports: ["127.0.0.1:3000:3000"]
+
+  mailpit:
+    image: axllent/mailpit:latest
+    networks: [internal]
+    ports: ["127.0.0.1:8025:8025"]
+
+volumes:
+  pgdata:
+
+networks:
+  internal:
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24

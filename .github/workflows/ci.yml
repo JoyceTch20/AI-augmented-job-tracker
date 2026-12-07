@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 20
+    env:
+      CP_TEST_ADMIN_DSN: postgresql://postgres:postgres@localhost:5432/postgres
+      CP_REQUIRE_DB: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - name: Lint
+        run: uv run ruff check src tests migrations && uv run ruff format --check src tests migrations
+      - name: Type check
+        run: uv run mypy
+      - name: Module boundaries
+        run: uv run lint-imports
+      - name: Tests (unit, integration, cross-tenant)
+        run: uv run pytest
+      - name: OpenAPI contract is up to date
+        run: |
+          uv run python -m careerpilot.scripts.export_openapi > /tmp/openapi.json
+          diff -u ../../packages/api-contract/openapi.json /tmp/openapi.json
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Generated API types are up to date
+        run: |
+          pnpm --filter @careerpilot/web gen:api
+          git diff --exit-code apps/web/src/lib/api/schema.d.ts
+      - run: pnpm --filter @careerpilot/web check
+      - run: pnpm --filter @careerpilot/web build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+
+  images:
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t careerpilot-api:ci apps/api
+      - run: docker build -t careerpilot-web:ci -f apps/web/Dockerfile .
+      - name: Scan images
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          scan-type: image
+          image-ref: careerpilot-api:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"

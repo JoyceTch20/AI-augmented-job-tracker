@@ -1,0 +1,19 @@
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.28.0
+    hooks:
+      - id: gitleaks
+  - repo: local
+    hooks:
+      - id: ruff
+        name: ruff
+        entry: bash -c 'cd apps/api && uv run ruff check --fix src tests migrations && uv run ruff format src tests migrations'
+        language: system
+        files: ^apps/api/
+        pass_filenames: false
+      - id: web-lint
+        name: web lint
+        entry: pnpm --filter @careerpilot/web lint
+        language: system
+        files: ^apps/web/
+        pass_filenames: false

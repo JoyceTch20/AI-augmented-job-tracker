@@ -1,0 +1,14 @@
+# Architecture Decision Records
+
+Format: Context · Decision · Alternatives · Consequences. Status: Proposed → Accepted / Superseded.
+
+| ADR | Title | Status |
+|---|---|---|
+| [0001](0001-modular-monolith.md) | Modular monolith with Clean Architecture modules | Accepted |
+| [0002](0002-agents-as-services-langgraph-for-workflows.md) | Agents as typed services; LangGraph only for interruptible workflows | Accepted |
+| [0003](0003-postgres-only-at-mvp.md) | Postgres for queue, checkpoints and cache at MVP (no Redis) | Accepted |
+| [0004](0004-cv-structured-content-and-latex-templates.md) | Structured CV content + Jinja-LaTeX templates + sandboxed Tectonic | Accepted |
+| [0005](0005-job-sources-official-apis-only.md) | Job sources limited to official APIs, ATS boards and user URLs | Accepted |
+| [0006](0006-assisted-apply-before-automation.md) | Assisted apply before form automation; no third-party credentials | Accepted |
+| [0007](0007-tenant-isolation-rls.md) | Tenant isolation: scoped repositories + Postgres RLS | Accepted |
+| [0008](0008-sign-in-with-google.md) | Sign in with Google without email-based account linking | Accepted |
