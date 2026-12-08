@@ -175,6 +175,18 @@ kept for reference.
 Both have RLS and no delete for the app role. Templates are code (classic, modern, compact).
 `applications` and its state machine come in Phase 5.
 
+**As built in Phase 5** (migrations `0011` and `0012`, [ADR-0015](adr/0015-application-tracking.md), [ADR-0016](adr/0016-data-export-and-account-deletion.md)):
+
+| Table | Key columns |
+|---|---|
+| `applications` | id, user_id, posting_id (composite FK, unique per user), status, close_reason (required exactly when `closed`), submitted_at, submitted_draft_id (composite FK), documents_used (`approved_draft`/`own`), evidence_document_id, submission_note, status_changed_at. The apply method and link are derived from the posting, not stored |
+| `application_events` | id, user_id, application_id (composite FK), from_status, to_status, actor (`user`/`agent:builder`), reason, forced (a forced move needs a reason), created_at. Insert-only for the app role |
+| `interviews` | id, user_id, application_id, scheduled_at, duration_minutes, kind, interviewers jsonb, location, notes, outcome (`pending`/`passed`/`failed`/`cancelled`) |
+| `application_notes` | id, user_id, application_id, body |
+
+All four have RLS. `applications` has no delete for the app role; `source_of_submission` is gone because submission is manual only.
+`users.status` now allows `deleted`, and `purge_user(uuid)` (SECURITY DEFINER, current tenant only, only once marked deleted) deletes the LangGraph checkpoints and the user row, which cascades. Audit entries stay under the unlinked id.
+
 ### Contacts & outreach (P2)
 | Table | Key columns |
 |---|---|

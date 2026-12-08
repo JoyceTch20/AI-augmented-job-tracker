@@ -48,6 +48,20 @@ flowchart LR
 - An approved draft is read-only until "Edit again".
 - The Kanban and the Package tab come in Phase 5.
 
+**As built in Phase 5:**
+- `/pipeline` is the board (columns by status, search, "Show closed") with funnel, response
+  rate and time-in-stage. Moves are buttons on the application page, not drag and drop.
+- `/pipeline/[id]`: status actions (close with a reason; "Correct the status…" forces a move
+  with a reason), the package (checklist, how to apply, PDFs, copyable answers), "Mark as
+  submitted" with optional evidence, interviews, notes and history.
+- "Track this job" in the job detail. The draft pages moved to "CVs and letters".
+- `/approvals` is the Inbox: drafts to review, applications to send, upcoming interviews, then
+  approvals. The navigation badge counts it.
+- `/dashboard`: tiles, what needs attention, pipeline counts, recent runs, integrations.
+- `/settings/integrations` (integrations and AI usage) and `/settings/privacy` (export,
+  delete). A permission matrix and automation settings wait for Phase 6, when there is
+  something to permit.
+
 ## 3. UX rules
 - **Action Inbox pattern:** everything waiting on the user is in one place (approvals, fact reviews, manual actions), with a count badge in the sidebar.
 - **Provenance is always visible** on facts and contacts. AI-inferred content is visually distinct and never pre-checked.

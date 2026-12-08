@@ -18,3 +18,5 @@ Format: Context · Decision · Alternatives · Consequences. Status: Proposed �
 | [0012](0012-job-discovery.md) | Job discovery: per-user postings, ATS board APIs, safe page reading, daily runs | Accepted |
 | [0013](0013-deterministic-matching.md) | Deterministic, explainable matching from confirmed facts | Accepted |
 | [0014](0014-deterministic-application-builder.md) | Application builder: selection, not writing; a truth gate; review before approval | Accepted |
+| [0015](0015-application-tracking.md) | Application tracking: a code-defined state machine, events as history, manual submission only | Accepted |
+| [0016](0016-data-export-and-account-deletion.md) | Data export from a checked data map; immediate account deletion through a purge function | Accepted |

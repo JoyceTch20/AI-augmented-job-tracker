@@ -111,6 +111,14 @@
         "title": "ActivityOut",
         "type": "object"
       },
+      "Actor": {
+        "enum": [
+          "user",
+          "agent:builder"
+        ],
+        "title": "Actor",
+        "type": "string"
+      },
       "AiStatusOut": {
         "properties": {
           "budget_usd": {
@@ -168,6 +176,340 @@
         ],
         "title": "AiStatusOut",
         "type": "object"
+      },
+      "AnswerOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "value",
+          "source"
+        ],
+        "title": "AnswerOut",
+        "type": "object"
+      },
+      "ApplicationDetailOut": {
+        "properties": {
+          "can_submit": {
+            "title": "Can Submit",
+            "type": "boolean"
+          },
+          "close_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CloseReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "documents_used": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocumentsUsed"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "draft": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DraftRefOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "evidence_document_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Document Id"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/EventOut"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "interviews": {
+            "items": {
+              "$ref": "#/components/schemas/InterviewOut"
+            },
+            "title": "Interviews",
+            "type": "array"
+          },
+          "job": {
+            "$ref": "#/components/schemas/JobRefOut"
+          },
+          "next_moves": {
+            "items": {
+              "$ref": "#/components/schemas/Status"
+            },
+            "title": "Next Moves",
+            "type": "array"
+          },
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/NoteOut"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "status_changed_at": {
+            "format": "date-time",
+            "title": "Status Changed At",
+            "type": "string"
+          },
+          "submission_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submission Note"
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted At"
+          },
+          "submitted_draft_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted Draft Id"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "job",
+          "status",
+          "close_reason",
+          "created_at",
+          "updated_at",
+          "status_changed_at",
+          "submitted_at",
+          "documents_used",
+          "submitted_draft_id",
+          "evidence_document_id",
+          "submission_note",
+          "next_moves",
+          "can_submit",
+          "draft",
+          "history",
+          "interviews",
+          "notes"
+        ],
+        "title": "ApplicationDetailOut",
+        "type": "object"
+      },
+      "ApplicationOut": {
+        "properties": {
+          "can_submit": {
+            "title": "Can Submit",
+            "type": "boolean"
+          },
+          "close_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CloseReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "documents_used": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocumentsUsed"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "evidence_document_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Document Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "job": {
+            "$ref": "#/components/schemas/JobRefOut"
+          },
+          "next_moves": {
+            "items": {
+              "$ref": "#/components/schemas/Status"
+            },
+            "title": "Next Moves",
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "status_changed_at": {
+            "format": "date-time",
+            "title": "Status Changed At",
+            "type": "string"
+          },
+          "submission_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submission Note"
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted At"
+          },
+          "submitted_draft_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted Draft Id"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "job",
+          "status",
+          "close_reason",
+          "created_at",
+          "updated_at",
+          "status_changed_at",
+          "submitted_at",
+          "documents_used",
+          "submitted_draft_id",
+          "evidence_document_id",
+          "submission_note",
+          "next_moves",
+          "can_submit"
+        ],
+        "title": "ApplicationOut",
+        "type": "object"
+      },
+      "ApplyMethod": {
+        "enum": [
+          "greenhouse",
+          "lever",
+          "ashby",
+          "email",
+          "external_form",
+          "unknown"
+        ],
+        "title": "ApplyMethod",
+        "type": "string"
       },
       "ApprovalDecision": {
         "enum": [
@@ -622,6 +964,41 @@
         ],
         "title": "CertificationOut",
         "type": "object"
+      },
+      "CheckOut": {
+        "properties": {
+          "done": {
+            "title": "Done",
+            "type": "boolean"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "done"
+        ],
+        "title": "CheckOut",
+        "type": "object"
+      },
+      "CloseReason": {
+        "enum": [
+          "accepted_offer",
+          "declined_offer",
+          "withdrew",
+          "no_response",
+          "not_applying",
+          "other"
+        ],
+        "title": "CloseReason",
+        "type": "string"
       },
       "ConsentIn": {
         "properties": {
@@ -1336,6 +1713,20 @@
         "title": "DecisionIn",
         "type": "object"
       },
+      "DeletionIn": {
+        "properties": {
+          "confirm_email": {
+            "maxLength": 320,
+            "title": "Confirm Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "confirm_email"
+        ],
+        "title": "DeletionIn",
+        "type": "object"
+      },
       "Dimension": {
         "enum": [
           "skills",
@@ -1441,6 +1832,42 @@
         "title": "DocKind",
         "type": "string"
       },
+      "DocOut": {
+        "properties": {
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "pdf_ready": {
+            "title": "Pdf Ready",
+            "type": "boolean"
+          },
+          "pdf_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pdf Sha256"
+          },
+          "version_id": {
+            "format": "uuid",
+            "title": "Version Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version_id",
+          "number",
+          "pdf_ready",
+          "pdf_sha256"
+        ],
+        "title": "DocOut",
+        "type": "object"
+      },
       "DocumentKind": {
         "enum": [
           "cv",
@@ -1504,6 +1931,14 @@
         ],
         "title": "DocumentOut",
         "type": "object"
+      },
+      "DocumentsUsed": {
+        "enum": [
+          "approved_draft",
+          "own"
+        ],
+        "title": "DocumentsUsed",
+        "type": "string"
       },
       "DraftApproveIn": {
         "properties": {
@@ -1840,6 +2275,70 @@
         "title": "DraftOut",
         "type": "object"
       },
+      "DraftRefOut": {
+        "properties": {
+          "approved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
+          },
+          "cv": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "letter": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "template": {
+            "title": "Template",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "language",
+          "template",
+          "approved_at",
+          "cv",
+          "letter"
+        ],
+        "title": "DraftRefOut",
+        "type": "object"
+      },
       "DraftStartIn": {
         "properties": {
           "language": {
@@ -2100,6 +2599,62 @@
         ],
         "title": "EmploymentType",
         "type": "string"
+      },
+      "EventOut": {
+        "properties": {
+          "actor": {
+            "$ref": "#/components/schemas/Actor"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "forced": {
+            "title": "Forced",
+            "type": "boolean"
+          },
+          "from_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Status"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "to_status": {
+            "$ref": "#/components/schemas/Status"
+          }
+        },
+        "required": [
+          "id",
+          "from_status",
+          "to_status",
+          "actor",
+          "forced",
+          "reason",
+          "created_at"
+        ],
+        "title": "EventOut",
+        "type": "object"
       },
       "EvidenceKind": {
         "enum": [
@@ -2425,6 +2980,328 @@
         "title": "ImportedOut",
         "type": "object"
       },
+      "IntegrationOut": {
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "state",
+          "detail"
+        ],
+        "title": "IntegrationOut",
+        "type": "object"
+      },
+      "InterviewIn": {
+        "properties": {
+          "duration_minutes": {
+            "anyOf": [
+              {
+                "maximum": 600.0,
+                "minimum": 5.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Minutes"
+          },
+          "interviewers": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Interviewer"
+            },
+            "maxItems": 20,
+            "title": "Interviewers",
+            "type": "array"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/InterviewKind"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 5000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "scheduled_at": {
+            "format": "date-time",
+            "title": "Scheduled At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scheduled_at",
+          "kind"
+        ],
+        "title": "InterviewIn",
+        "type": "object"
+      },
+      "InterviewKind": {
+        "enum": [
+          "phone",
+          "video",
+          "onsite",
+          "technical",
+          "hr",
+          "other"
+        ],
+        "title": "InterviewKind",
+        "type": "string"
+      },
+      "InterviewOut": {
+        "properties": {
+          "application_id": {
+            "format": "uuid",
+            "title": "Application Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "duration_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Minutes"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "interviewers": {
+            "items": {
+              "$ref": "#/components/schemas/Interviewer"
+            },
+            "title": "Interviewers",
+            "type": "array"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/InterviewKind"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/InterviewOutcome"
+          },
+          "scheduled_at": {
+            "format": "date-time",
+            "title": "Scheduled At",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "application_id",
+          "scheduled_at",
+          "duration_minutes",
+          "kind",
+          "location",
+          "interviewers",
+          "notes",
+          "outcome",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "InterviewOut",
+        "type": "object"
+      },
+      "InterviewOutcome": {
+        "enum": [
+          "pending",
+          "passed",
+          "failed",
+          "cancelled"
+        ],
+        "title": "InterviewOutcome",
+        "type": "string"
+      },
+      "InterviewPatchIn": {
+        "properties": {
+          "duration_minutes": {
+            "anyOf": [
+              {
+                "maximum": 600.0,
+                "minimum": 5.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Minutes"
+          },
+          "interviewers": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Interviewer"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interviewers"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InterviewKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "location": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 5000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InterviewOutcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scheduled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduled At"
+          }
+        },
+        "title": "InterviewPatchIn",
+        "type": "object"
+      },
+      "Interviewer": {
+        "properties": {
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "Interviewer",
+        "type": "object"
+      },
       "JobOut": {
         "properties": {
           "apply_url": {
@@ -2591,6 +3468,59 @@
           }
         },
         "title": "JobPatchIn",
+        "type": "object"
+      },
+      "JobRefOut": {
+        "properties": {
+          "apply_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apply Url"
+          },
+          "company": {
+            "title": "Company",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "open": {
+            "title": "Open",
+            "type": "boolean"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "company",
+          "location",
+          "apply_url",
+          "open"
+        ],
+        "title": "JobRefOut",
         "type": "object"
       },
       "JobRequirementsOut": {
@@ -3597,6 +4527,87 @@
         "title": "MeOut",
         "type": "object"
       },
+      "MethodOut": {
+        "properties": {
+          "method": {
+            "$ref": "#/components/schemas/ApplyMethod"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "method",
+          "url",
+          "reason"
+        ],
+        "title": "MethodOut",
+        "type": "object"
+      },
+      "NoteIn": {
+        "properties": {
+          "body": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Body",
+            "type": "string"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "title": "NoteIn",
+        "type": "object"
+      },
+      "NoteOut": {
+        "properties": {
+          "application_id": {
+            "format": "uuid",
+            "title": "Application Id",
+            "type": "string"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "application_id",
+          "body",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "NoteOut",
+        "type": "object"
+      },
       "OriginOut": {
         "properties": {
           "confidence": {
@@ -3658,6 +4669,57 @@
           "validated_at"
         ],
         "title": "OriginOut",
+        "type": "object"
+      },
+      "PackageOut": {
+        "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/AnswerOut"
+            },
+            "title": "Answers",
+            "type": "array"
+          },
+          "application": {
+            "$ref": "#/components/schemas/ApplicationOut"
+          },
+          "checklist": {
+            "items": {
+              "$ref": "#/components/schemas/CheckOut"
+            },
+            "title": "Checklist",
+            "type": "array"
+          },
+          "draft": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DraftRefOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "instructions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Instructions",
+            "type": "array"
+          },
+          "method": {
+            "$ref": "#/components/schemas/MethodOut"
+          }
+        },
+        "required": [
+          "application",
+          "method",
+          "instructions",
+          "draft",
+          "answers",
+          "checklist"
+        ],
+        "title": "PackageOut",
         "type": "object"
       },
       "PolicyMode": {
@@ -4808,6 +5870,45 @@
         "title": "SourceRef",
         "type": "object"
       },
+      "StageCountOut": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          }
+        },
+        "required": [
+          "status",
+          "count"
+        ],
+        "title": "StageCountOut",
+        "type": "object"
+      },
+      "StageTimeOut": {
+        "properties": {
+          "median_days": {
+            "title": "Median Days",
+            "type": "number"
+          },
+          "samples": {
+            "title": "Samples",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          }
+        },
+        "required": [
+          "status",
+          "median_days",
+          "samples"
+        ],
+        "title": "StageTimeOut",
+        "type": "object"
+      },
       "StartRunIn": {
         "properties": {
           "input": {
@@ -4825,6 +5926,125 @@
           "workflow"
         ],
         "title": "StartRunIn",
+        "type": "object"
+      },
+      "StatsOut": {
+        "properties": {
+          "by_status": {
+            "items": {
+              "$ref": "#/components/schemas/StageCountOut"
+            },
+            "title": "By Status",
+            "type": "array"
+          },
+          "funnel": {
+            "items": {
+              "$ref": "#/components/schemas/StageCountOut"
+            },
+            "title": "Funnel",
+            "type": "array"
+          },
+          "open": {
+            "title": "Open",
+            "type": "integer"
+          },
+          "responded": {
+            "title": "Responded",
+            "type": "integer"
+          },
+          "response_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Response Rate"
+          },
+          "submitted": {
+            "title": "Submitted",
+            "type": "integer"
+          },
+          "time_in_stage": {
+            "items": {
+              "$ref": "#/components/schemas/StageTimeOut"
+            },
+            "title": "Time In Stage",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "open",
+          "by_status",
+          "funnel",
+          "submitted",
+          "responded",
+          "response_rate",
+          "time_in_stage"
+        ],
+        "title": "StatsOut",
+        "type": "object"
+      },
+      "Status": {
+        "enum": [
+          "qualified",
+          "documents_generated",
+          "awaiting_user_validation",
+          "ready_to_apply",
+          "manual_action_required",
+          "submitted",
+          "interview",
+          "offer_received",
+          "rejected",
+          "closed"
+        ],
+        "title": "Status",
+        "type": "string"
+      },
+      "StatusIn": {
+        "properties": {
+          "close_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CloseReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "force": {
+            "default": false,
+            "title": "Force",
+            "type": "boolean"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "StatusIn",
         "type": "object"
       },
       "StepOut": {
@@ -4875,6 +6095,74 @@
           "error"
         ],
         "title": "StepOut",
+        "type": "object"
+      },
+      "SubmissionIn": {
+        "properties": {
+          "documents_used": {
+            "$ref": "#/components/schemas/DocumentsUsed"
+          },
+          "evidence_document_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Document Id"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted At"
+          }
+        },
+        "required": [
+          "documents_used"
+        ],
+        "title": "SubmissionIn",
+        "type": "object"
+      },
+      "SubmittedOut": {
+        "properties": {
+          "application": {
+            "$ref": "#/components/schemas/ApplicationOut"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "application",
+          "warnings"
+        ],
+        "title": "SubmittedOut",
         "type": "object"
       },
       "SuggestionOut": {
@@ -5055,6 +6343,45 @@
         ],
         "title": "TextStatus",
         "type": "string"
+      },
+      "TrackedOut": {
+        "properties": {
+          "application": {
+            "$ref": "#/components/schemas/ApplicationOut"
+          },
+          "created": {
+            "title": "Created",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "application",
+          "created"
+        ],
+        "title": "TrackedOut",
+        "type": "object"
+      },
+      "UpcomingOut": {
+        "properties": {
+          "application_id": {
+            "format": "uuid",
+            "title": "Application Id",
+            "type": "string"
+          },
+          "interview": {
+            "$ref": "#/components/schemas/InterviewOut"
+          },
+          "job": {
+            "$ref": "#/components/schemas/JobRefOut"
+          }
+        },
+        "required": [
+          "interview",
+          "application_id",
+          "job"
+        ],
+        "title": "UpcomingOut",
+        "type": "object"
       },
       "ValidationError": {
         "properties": {
@@ -5889,6 +7216,426 @@
         "summary": "Get Pdf",
         "tags": [
           "applications"
+        ]
+      }
+    },
+    "/api/v1/applications": {
+      "get": {
+        "description": "Your applications, most recently changed first.",
+        "operationId": "list_applications_api_v1_applications_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "$ref": "#/components/schemas/Status"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "open",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Open",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "job_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Job Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ApplicationOut"
+                  },
+                  "title": "Response List Applications Api V1 Applications Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Applications",
+        "tags": [
+          "tracking"
+        ]
+      }
+    },
+    "/api/v1/applications/stats": {
+      "get": {
+        "description": "Counts, funnel, response rate and median time in each stage, from your status history.",
+        "operationId": "application_stats_api_v1_applications_stats_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Application Stats",
+        "tags": [
+          "tracking"
+        ]
+      }
+    },
+    "/api/v1/applications/{app_id}": {
+      "get": {
+        "operationId": "get_application_api_v1_applications__app_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "App Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Application",
+        "tags": [
+          "tracking"
+        ]
+      }
+    },
+    "/api/v1/applications/{app_id}/interviews": {
+      "post": {
+        "description": "Add an interview. A submitted application moves to \"interview\" on its own.",
+        "operationId": "add_interview_api_v1_applications__app_id__interviews_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "App Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InterviewIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Interview",
+        "tags": [
+          "tracking"
+        ]
+      }
+    },
+    "/api/v1/applications/{app_id}/notes": {
+      "post": {
+        "operationId": "add_note_api_v1_applications__app_id__notes_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "App Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Note",
+        "tags": [
+          "tracking"
+        ]
+      }
+    },
+    "/api/v1/applications/{app_id}/package": {
+      "get": {
+        "description": "Everything to apply by hand: method, documents, answers from your profile, checklist.",
+        "operationId": "application_package_api_v1_applications__app_id__package_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "App Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PackageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Application Package",
+        "tags": [
+          "tracking"
+        ]
+      }
+    },
+    "/api/v1/applications/{app_id}/status": {
+      "post": {
+        "description": "Move the application. Moves outside the table need `force` and a reason (logged).\nUse the submission endpoint to mark it as submitted.",
+        "operationId": "change_status_api_v1_applications__app_id__status_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "App Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatusIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Status",
+        "tags": [
+          "tracking"
+        ]
+      }
+    },
+    "/api/v1/applications/{app_id}/submission": {
+      "post": {
+        "description": "Record that you applied (on the employer's site or by email), with optional proof.",
+        "operationId": "mark_submitted_api_v1_applications__app_id__submission_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "App Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmissionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmittedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mark Submitted",
+        "tags": [
+          "tracking"
         ]
       }
     },
@@ -8382,6 +10129,118 @@
         ]
       }
     },
+    "/api/v1/interviews/upcoming": {
+      "get": {
+        "operationId": "upcoming_interviews_api_v1_interviews_upcoming_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UpcomingOut"
+                  },
+                  "title": "Response Upcoming Interviews Api V1 Interviews Upcoming Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Upcoming Interviews",
+        "tags": [
+          "tracking"
+        ]
+      }
+    },
+    "/api/v1/interviews/{interview_id}": {
+      "delete": {
+        "operationId": "delete_interview_api_v1_interviews__interview_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "interview_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Interview Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Interview",
+        "tags": [
+          "tracking"
+        ]
+      },
+      "patch": {
+        "operationId": "update_interview_api_v1_interviews__interview_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "interview_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Interview Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InterviewPatchIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Interview",
+        "tags": [
+          "tracking"
+        ]
+      }
+    },
     "/api/v1/job-boards": {
       "get": {
         "operationId": "list_boards_api_v1_job_boards_get",
@@ -8895,6 +10754,50 @@
         ]
       }
     },
+    "/api/v1/jobs/{job_id}/application": {
+      "post": {
+        "description": "Start tracking this job as an application (201), or return the existing one (200).",
+        "operationId": "track_job_api_v1_jobs__job_id__application_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Track Job",
+        "tags": [
+          "tracking"
+        ]
+      }
+    },
     "/api/v1/jobs/{job_id}/application-draft": {
       "post": {
         "description": "Build a CV and letter for this job from your confirmed facts (in the background).\n409 DRAFT_EXISTS when the job already has one, unless `replace` is set.",
@@ -9145,6 +11048,59 @@
         ]
       }
     },
+    "/api/v1/me/deletion": {
+      "post": {
+        "description": "Delete your account and all your data now. Needs a recent identity confirmation and\nyour email address typed back. This cannot be undone.",
+        "operationId": "delete_my_account_api_v1_me_deletion_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeletionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete My Account",
+        "tags": [
+          "account"
+        ]
+      }
+    },
+    "/api/v1/me/export": {
+      "get": {
+        "description": "Everything CareerPilot holds about you: data.json plus your files, as a ZIP.",
+        "operationId": "export_my_data_api_v1_me_export_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/zip": {}
+            },
+            "description": "A ZIP of your data"
+          }
+        },
+        "summary": "Export My Data",
+        "tags": [
+          "account"
+        ]
+      }
+    },
     "/api/v1/me/sessions": {
       "get": {
         "operationId": "list_sessions_api_v1_me_sessions_get",
@@ -9224,6 +11180,93 @@
         "summary": "Revoke Session",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/api/v1/notes/{note_id}": {
+      "delete": {
+        "operationId": "delete_note_api_v1_notes__note_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "note_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Note Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Note",
+        "tags": [
+          "tracking"
+        ]
+      },
+      "patch": {
+        "operationId": "update_note_api_v1_notes__note_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "note_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Note Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Note",
+        "tags": [
+          "tracking"
         ]
       }
     },
@@ -9584,6 +11627,32 @@
         "summary": "Cancel Run",
         "tags": [
           "runs"
+        ]
+      }
+    },
+    "/api/v1/settings/integrations": {
+      "get": {
+        "description": "What is connected or configured. No secret, key or path is ever shown.",
+        "operationId": "list_integrations_api_v1_settings_integrations_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/IntegrationOut"
+                  },
+                  "title": "Response List Integrations Api V1 Settings Integrations Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Integrations",
+        "tags": [
+          "account"
         ]
       }
     },

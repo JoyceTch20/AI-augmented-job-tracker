@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from careerpilot.account.api.router import router as account_router
 from careerpilot.bootstrap import Container, build_container
 from careerpilot.builder.api.router import router as builder_router
 from careerpilot.documents.api.router import router as documents_router
@@ -21,6 +22,7 @@ from careerpilot.shared.api.health import router as health_router
 from careerpilot.shared.api.middleware import RequestContextMiddleware
 from careerpilot.shared.api.problems import register_problem_handlers
 from careerpilot.shared.logging import configure_logging
+from careerpilot.tracking.api.router import router as tracking_router
 
 API_PREFIX = "/api/v1"
 
@@ -61,6 +63,8 @@ def create_app(settings: Settings | None = None, container: Container | None = N
     app.state.jobs = container.jobs
     app.state.matching = container.matching
     app.state.builder = container.builder
+    app.state.tracking = container.tracking
+    app.state.account = container.account
     app.state.authenticator = SessionAuthenticator(container.auth)
 
     register_problem_handlers(app)
@@ -76,6 +80,8 @@ def create_app(settings: Settings | None = None, container: Container | None = N
         jobs_router,
         matching_router,
         builder_router,
+        tracking_router,
+        account_router,
     ):
         app.include_router(router, prefix=API_PREFIX)
     return app

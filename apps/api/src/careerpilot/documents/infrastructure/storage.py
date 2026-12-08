@@ -8,6 +8,7 @@ import asyncio
 import os
 import re
 import secrets
+import shutil
 from pathlib import Path
 
 _KEY = re.compile(r"^[a-z0-9][a-z0-9/._-]{0,299}$")
@@ -33,6 +34,14 @@ class FilesystemStorage:
 
     async def delete(self, key: str) -> None:
         await asyncio.to_thread(self._path(key).unlink, missing_ok=True)
+
+    async def delete_prefix(self, prefix: str) -> None:
+        """Remove a whole folder (an account's files). The root itself is never removed."""
+        path = self._path(prefix)
+        if path == self._root:
+            raise ValueError("refusing to delete the storage root")
+        if path.exists():
+            await asyncio.to_thread(shutil.rmtree, path)
 
     def _put(self, path: Path, content: bytes) -> None:
         path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)

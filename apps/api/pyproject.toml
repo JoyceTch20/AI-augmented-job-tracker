@@ -94,6 +94,8 @@ containers = [
   "careerpilot.jobs",
   "careerpilot.matching",
   "careerpilot.builder",
+  "careerpilot.tracking",
+  "careerpilot.account",
 ]
 
 [[tool.importlinter.contracts]]
@@ -109,6 +111,8 @@ source_modules = [
   "careerpilot.jobs.domain",
   "careerpilot.matching.domain",
   "careerpilot.builder.domain",
+  "careerpilot.tracking.domain",
+  "careerpilot.account.domain",
 ]
 forbidden_modules = ["fastapi", "sqlalchemy", "asyncpg", "starlette", "langgraph", "procrastinate", "careerpilot.shared.infrastructure"]
 
@@ -125,6 +129,8 @@ source_modules = [
   "careerpilot.jobs.application",
   "careerpilot.matching.application",
   "careerpilot.builder.application",
+  "careerpilot.tracking.application",
+  "careerpilot.account.application",
 ]
 forbidden_modules = ["fastapi", "sqlalchemy", "asyncpg", "starlette", "langgraph", "procrastinate", "psycopg"]
 
@@ -257,3 +263,58 @@ name = "The builder writes only from facts: no model, no network, no jobs intern
 type = "forbidden"
 source_modules = ["careerpilot.builder"]
 forbidden_modules = ["anthropic", "httpx", "httpcore", "careerpilot.extraction", "careerpilot.jobs"]
+
+[[tool.importlinter.contracts]]
+name = "Only the composition root uses tracking; tracking sees other modules only through ports"
+type = "forbidden"
+source_modules = [
+  "careerpilot.identity",
+  "careerpilot.governance",
+  "careerpilot.orchestration",
+  "careerpilot.knowledge",
+  "careerpilot.documents",
+  "careerpilot.extraction",
+  "careerpilot.jobs",
+  "careerpilot.matching",
+  "careerpilot.builder",
+  "careerpilot.shared",
+]
+forbidden_modules = ["careerpilot.tracking"]
+
+[[tool.importlinter.contracts]]
+name = "Tracking never calls a model, the network or other modules' internals (ADR-0015)"
+type = "forbidden"
+source_modules = ["careerpilot.tracking"]
+forbidden_modules = [
+  "anthropic", "httpx", "httpcore",
+  "careerpilot.extraction", "careerpilot.jobs", "careerpilot.builder",
+  "careerpilot.knowledge", "careerpilot.documents", "careerpilot.matching",
+]
+
+[[tool.importlinter.contracts]]
+name = "Only the composition root uses account (export and deletion, ADR-0016)"
+type = "forbidden"
+source_modules = [
+  "careerpilot.identity",
+  "careerpilot.governance",
+  "careerpilot.orchestration",
+  "careerpilot.knowledge",
+  "careerpilot.documents",
+  "careerpilot.extraction",
+  "careerpilot.jobs",
+  "careerpilot.matching",
+  "careerpilot.builder",
+  "careerpilot.tracking",
+  "careerpilot.shared",
+]
+forbidden_modules = ["careerpilot.account"]
+
+[[tool.importlinter.contracts]]
+name = "Account reaches other modules only through ports"
+type = "forbidden"
+source_modules = ["careerpilot.account"]
+forbidden_modules = [
+  "anthropic", "httpx", "careerpilot.identity", "careerpilot.extraction", "careerpilot.jobs",
+  "careerpilot.builder", "careerpilot.knowledge", "careerpilot.documents", "careerpilot.matching",
+  "careerpilot.tracking", "careerpilot.orchestration",
+]

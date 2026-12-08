@@ -7,6 +7,7 @@ import { Badge, Card } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/input";
 import { PreparePanel } from "@/components/applications/prepare-panel";
 import { MatchPanel } from "@/components/jobs/match-panel";
+import { TrackPanel } from "@/components/tracking/track-panel";
 import { describeError } from "@/lib/api/client";
 import {
   PAGE_SIZE,
@@ -282,6 +283,7 @@ function JobDetail({ id }: { id: string }) {
   return (
     <div className="space-y-3 border-t border-slate-100 pt-3">
       <MatchPanel jobId={id} />
+      <TrackPanel jobId={id} />
       <PreparePanel jobId={id} />
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
         <span>First seen {new Date(job.data.first_seen_at).toLocaleDateString()}</span>

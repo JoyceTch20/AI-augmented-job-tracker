@@ -16,6 +16,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const params = useSearchParams();
   const next = safeNextPath(params.get("next"));
   const callbackError = params.get("error");
+  const deleted = params.get("deleted") === "1";
   const providers = useProviders();
   const [error, setError] = useState<string | null>(callbackError ? messageForCode(callbackError) : null);
   const [pending, setPending] = useState(false);
@@ -70,6 +71,11 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
             />
             {isRegister && <p className="text-xs text-slate-500">At least 12 characters.</p>}
           </div>
+          {deleted && !error && (
+            <p role="status" className="rounded-md bg-emerald-50 p-2 text-sm text-emerald-800">
+              Your account and all its data were deleted.
+            </p>
+          )}
           {error && (
             <p role="alert" className="rounded-md bg-red-50 p-2 text-sm text-red-700">
               {error}

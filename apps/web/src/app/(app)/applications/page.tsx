@@ -12,7 +12,7 @@ export default function ApplicationsPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold">Applications</h1>
+        <h1 className="text-2xl font-semibold">CVs and letters</h1>
         <p className="text-sm text-slate-600">
           CVs and cover letters prepared for a job from the background you confirmed. Each one waits for your review;
           approving it freezes those exact versions. Nothing is sent from here.
@@ -23,7 +23,7 @@ export default function ApplicationsPage() {
       {drafts.data && live.length === 0 && (
         <Card>
           <p className="text-sm text-slate-600">
-            No applications yet. Open a job in{" "}
+            No CV or letter yet. Open a job in{" "}
             <Link href="/jobs" className="text-brand-700 underline">
               Jobs
             </Link>{" "}

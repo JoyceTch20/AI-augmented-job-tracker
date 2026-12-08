@@ -82,6 +82,15 @@ class SqlUserRepository:
             update(UserRow).where(UserRow.id == user_id).values(password_hash=password_hash)
         )
 
+    async def mark_deleted(self, user_id: UUID, now: datetime) -> bool:
+        closed = await self._s.scalars(
+            update(UserRow)
+            .where(UserRow.id == user_id, UserRow.deleted_at.is_(None))
+            .values(status="deleted", deleted_at=now, updated_at=now)
+            .returning(UserRow.id)
+        )
+        return closed.first() is not None
+
 
 class SqlSessionRepository:
     """`sessions` has no RLS: every user-facing query filters on user_id explicitly."""
@@ -146,12 +155,12 @@ class SqlSessionRepository:
         )
         return revoked.first() is not None
 
-    async def revoke_all_except(self, user_id: UUID, keep: UUID, now: datetime) -> int:
+    async def revoke_all_except(self, user_id: UUID, keep: UUID | None, now: datetime) -> int:
         revoked = await self._s.scalars(
             update(SessionRow)
             .where(
                 SessionRow.user_id == user_id,
-                SessionRow.id != keep,
+                SessionRow.id != keep if keep is not None else SessionRow.id.is_not(None),
                 SessionRow.revoked_at.is_(None),
             )
             .values(revoked_at=now)

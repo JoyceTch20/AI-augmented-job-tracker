@@ -38,6 +38,7 @@ from careerpilot.shared.errors import (
     ConflictError,
     NotFoundError,
     TooManyRequestsError,
+    ValidationFailedError,
 )
 from careerpilot.shared.ids import uuid7
 
@@ -362,6 +363,24 @@ class AuthService:
                 tx, user_id, "auth.other_sessions_revoked", "success", {"count": str(count)}
             )
         return count
+
+    async def close_account(self, user_id: UUID, confirm_email: str) -> None:
+        """Mark the account deleted and end every session (the purge follows, ADR-0016)."""
+        now = self.clock()
+        async with self.tx(user_id) as tx:
+            users = self.repos.users(tx)
+            user = await users.get(user_id)
+            if user is None:
+                raise NotFoundError("Account not found")
+            if confirm_email.strip().lower() != user.email:
+                raise ValidationFailedError(
+                    "Type your account's email address to confirm",
+                    code="CONFIRMATION_MISMATCH",
+                    errors=[{"loc": ["body", "confirm_email"], "msg": "mismatch", "type": "value"}],
+                )
+            await users.mark_deleted(user_id, now)
+            count = await self.repos.sessions(tx).revoke_all_except(user_id, None, now)
+            await self._audit(tx, user_id, "account.closed", "success", {"sessions": str(count)})
 
     async def logout(self, user_id: UUID, session_id: UUID) -> None:
         async with self.tx(user_id) as tx:

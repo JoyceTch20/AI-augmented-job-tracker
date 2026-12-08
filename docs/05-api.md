@@ -134,6 +134,25 @@ A run's progress arrives as `discovery.status` events.
 
 Live updates: a `builder.status` event on the activity stream.
 
+**As built in Phase 5** ([ADR-0015](adr/0015-application-tracking.md), [ADR-0016](adr/0016-data-export-and-account-deletion.md)):
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/jobs/{job_id}/application` | start tracking a job (201, or 200 if already tracked). Catches up with any existing draft |
+| GET | `/applications?status=&open=&job_id=&limit=` · `/applications/{id}` | list · detail with draft, history, interviews, notes, `next_moves` and `can_submit` |
+| POST | `/applications/{id}/status` `{to, close_reason, reason, force}` | move. Refused with `TRANSITION_NOT_ALLOWED`, `CLOSE_REASON_REQUIRED`, `REASON_REQUIRED` (forced) or `USE_SUBMISSION` |
+| POST | `/applications/{id}/submission` `{submitted_at, documents_used, evidence_document_id}` | record a submission you made yourself. `DATE_IN_FUTURE`, `DRAFT_NOT_APPROVED`, `NOT_EVIDENCE` |
+| GET | `/applications/{id}/package` | apply method and link (http(s)/mailto only), instructions, documents, answers from the profile, checklist |
+| POST · PATCH · DELETE | `/applications/{id}/interviews` · `/interviews/{id}` | interviews; adding one moves an applied application to Interviewing |
+| GET | `/interviews/upcoming` | pending interviews from two hours ago onwards |
+| POST · PATCH · DELETE | `/applications/{id}/notes` · `/notes/{id}` | notes |
+| GET | `/applications/stats` | funnel (furthest stage reached), response rate, median days per stage |
+| GET | `/me/export` | ZIP of `data.json` and your files; `no-store`; 5 per day |
+| POST | `/me/deletion` `{confirm_email}` | needs a recent sign-in; deletes everything now (204) |
+| GET | `/settings/integrations` | Google sign-in, Gmail, AI provider, Tectonic, ClamAV status |
+
+Live updates: a `tracking.status` event.
+
 ### Approvals, runs, activity
 | Method | Path | Purpose |
 |---|---|---|

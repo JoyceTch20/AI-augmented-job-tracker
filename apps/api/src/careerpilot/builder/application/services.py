@@ -10,8 +10,8 @@ Flow (the `prepare_application` workflow drives the first two steps):
 """
 
 import hashlib
-from collections.abc import Callable
-from dataclasses import dataclass
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
 from typing import Any, Literal
 from uuid import UUID
 
@@ -72,6 +72,9 @@ class BuilderService:
     queue: RenderQueue
     workflows: Workflows
     clock: Clock = utcnow
+    # Told (user_id, posting_id, draft status) after each status change commits. Tracking
+    # listens here; the builder does not know who listens.
+    listeners: list[Callable[[UUID, UUID, str], Awaitable[None]]] = field(default_factory=list)
 
     # ----- starting ------------------------------------------------------------------------
 
@@ -434,6 +437,8 @@ class BuilderService:
             await self.events(tx).publish(
                 user_id, EVENT, {"draft_id": str(draft.id), "status": draft.status.value}
             )
+        for listener in self.listeners:
+            await listener(user_id, draft.posting_id, draft.status.value)
 
 
 def _parse(version: DraftVersion) -> CvContent | LetterContent:

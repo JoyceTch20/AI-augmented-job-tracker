@@ -91,6 +91,9 @@ embeddings; the golden set of 20 pairs passes.
 - Application Package + manual submission + evidence.
 - Approvals inbox, activity timeline (SSE), dashboard, settings (permissions, integrations, automation, usage, privacy export/delete).
 - E2E tests J1/J2.
+
+> As built: see the [Phase 5 report](phases/phase-5-report.md). J1/J2 E2E tests are not written yet (no Playwright browser here).
+
 **Exit = MVP:** you use it for your own job search for two weeks; issues triaged.
 
 ## Phase 6: Gmail & outreach drafts (FR-07 partial)

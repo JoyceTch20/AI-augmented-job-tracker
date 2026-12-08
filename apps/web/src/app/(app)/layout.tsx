@@ -4,11 +4,12 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, type ReactNode } from "react";
 
+import { useInbox } from "@/components/inbox";
 import { ReauthProvider } from "@/components/reauth";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/client";
 import { useActivityStream, type StreamState } from "@/lib/api/events";
-import { useApprovals, useLogout, useMe } from "@/lib/api/hooks";
+import { useLogout, useMe } from "@/lib/api/hooks";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -17,9 +18,12 @@ const NAV = [
   { href: "/experience", label: "Background" },
   { href: "/documents", label: "Documents" },
   { href: "/jobs", label: "Jobs" },
-  { href: "/applications", label: "Applications" },
-  { href: "/approvals", label: "Approvals" },
+  { href: "/pipeline", label: "Applications" },
+  { href: "/applications", label: "CVs and letters" },
+  { href: "/approvals", label: "Inbox" },
   { href: "/settings/permissions", label: "Permissions" },
+  { href: "/settings/integrations", label: "Integrations & usage" },
+  { href: "/settings/privacy", label: "Your data" },
   { href: "/settings/activity", label: "Activity log" },
   { href: "/settings/sessions", label: "Sessions" },
 ];
@@ -36,7 +40,7 @@ function Shell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const me = useMe();
-  const pending = useApprovals("pending");
+  const inbox = useInbox();
   const logout = useLogout();
   const stream = useActivityStream();
   const unauthenticated = me.error instanceof ApiError && me.error.problem.status === 401;
@@ -56,7 +60,7 @@ function Shell({ children }: { children: ReactNode }) {
     );
   }
 
-  const pendingCount = pending.data?.length ?? 0;
+  const pendingCount = inbox.items.length;
   return (
     <div className="min-h-screen md:grid md:grid-cols-[14rem_1fr]">
       <aside className="border-b border-slate-200 bg-white md:min-h-screen md:border-r md:border-b-0">
@@ -66,10 +70,10 @@ function Shell({ children }: { children: ReactNode }) {
             <Link
               key={item.href}
               href={item.href}
-              aria-current={pathname === item.href ? "page" : undefined}
+              aria-current={pathname === item.href || pathname.startsWith(`${item.href}/`) ? "page" : undefined}
               className={cn(
                 "flex items-center justify-between rounded-md px-3 py-2 text-sm whitespace-nowrap text-slate-700 hover:bg-slate-100",
-                pathname === item.href && "bg-brand-50 font-medium text-brand-700",
+                (pathname === item.href || pathname.startsWith(`${item.href}/`)) && "bg-brand-50 font-medium text-brand-700",
               )}
             >
               {item.label}
