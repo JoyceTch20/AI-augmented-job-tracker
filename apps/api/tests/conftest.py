@@ -28,7 +28,7 @@ from careerpilot.bootstrap import Container, build_container
 from careerpilot.identity.application.ports import OidcProvider
 from careerpilot.main import create_app
 from careerpilot.settings import Settings
-from tests.fakes import FakeOidcProvider
+from tests.fakes import FakeJobWeb, FakeOidcProvider, FakeScanner
 
 API_ROOT = Path(__file__).resolve().parents[1]
 APP_ROLE = "careerpilot_app_test"
@@ -47,7 +47,7 @@ def _asyncpg_dsn(sqlalchemy_url: str) -> str:
 
 
 @pytest.fixture(scope="session")
-def test_db() -> Iterator[DbFixture]:
+def test_db(tmp_path_factory: pytest.TempPathFactory) -> Iterator[DbFixture]:
     admin_dsn = os.environ.get("CP_TEST_ADMIN_DSN")
     if not admin_dsn:
         if os.environ.get("CP_REQUIRE_DB") == "1":
@@ -99,6 +99,7 @@ def test_db() -> Iterator[DbFixture]:
             # Every test client shares one IP: keep IP limits out of the way except where tested.
             ip_login_limit=100_000,
             ip_register_limit=100_000,
+            storage_dir=str(tmp_path_factory.mktemp("storage")),
         )
         yield DbFixture(_asyncpg_dsn(owner_str), _asyncpg_dsn(app_str), settings)
     finally:
@@ -111,19 +112,35 @@ def test_db() -> Iterator[DbFixture]:
 
 
 async def _started_container(
-    settings: Settings, oidc_providers: dict[str, OidcProvider] | None = None
+    settings: Settings,
+    oidc_providers: dict[str, OidcProvider] | None = None,
+    job_web: FakeJobWeb | None = None,
 ) -> Container:
     # In-memory queue: tests run the worker explicitly with `run_jobs(client)`.
     container = build_container(
-        settings, queue_connector=InMemoryConnector(), oidc_providers=oidc_providers or {}
+        settings,
+        queue_connector=InMemoryConnector(),
+        oidc_providers=oidc_providers or {},
+        scanner=FakeScanner(),
+        # Job sources are read from a fake web: tests never reach the internet.
+        public_http=(job_web or FakeJobWeb()).client(),
     )
+    # Periodic tasks fire on the wall clock (minute 17 for the daily discovery): left in, they
+    # would start runs in whichever test happens to drain the queue then. Tests call
+    # `schedule_due()` themselves.
+    container.queue_app.periodic_registry.periodic_tasks.clear()
     await container.start()
     return container
 
 
 @pytest.fixture
-async def app_client(test_db: DbFixture) -> AsyncIterator[AsyncClient]:
-    container = await _started_container(test_db.settings)
+def job_web() -> FakeJobWeb:
+    return FakeJobWeb()
+
+
+@pytest.fixture
+async def app_client(test_db: DbFixture, job_web: FakeJobWeb) -> AsyncIterator[AsyncClient]:
+    container = await _started_container(test_db.settings, job_web=job_web)
     app = create_app(container=container)
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="https://testserver"
@@ -160,9 +177,9 @@ async def google_client_factory(
 
 
 @pytest.fixture
-async def client_factory(test_db: DbFixture) -> AsyncIterator[object]:
+async def client_factory(test_db: DbFixture, job_web: FakeJobWeb) -> AsyncIterator[object]:
     """Build several independent clients (one per simulated user) sharing one app."""
-    container = await _started_container(test_db.settings)
+    container = await _started_container(test_db.settings, job_web=job_web)
     app = create_app(container=container)
     clients: list[AsyncClient] = []
 

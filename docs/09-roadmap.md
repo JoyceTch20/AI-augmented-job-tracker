@@ -37,6 +37,7 @@ gantt
 **Exit:** two users can sign up, and the cross-tenant test passes; an approval round-trip works in a dummy workflow.
 
 ## Phase 1: Profile & professional knowledge (FR-01)
+Built (see [phase-1 report](phases/phase-1-report.md)). Part A: facts, profile and preferences with provenance and history; documents with scan and text extraction; web pages. Part B: Claude extraction to grounded suggestions with consent and a per-user budget (ADR-0011), review UI, onboarding checklist. Embeddings moved to Phase 3 (ADR-0009). **Exit criterion still open:** extraction from a real CV with a real Claude call, which needs an API key.
 - Profile/preferences/fact CRUD with provenance mixin and `fact_revisions`.
 - Uploads (S3 port, ClamAV, type sniffing), document versions.
 - CV text extraction (PDF/DOCX/TEX) → LLM structured extraction → `fact_suggestions` → review UI.
@@ -45,6 +46,15 @@ gantt
 **Exit:** upload a real CV, validate extracted facts, edit everything; provenance correct in DB.
 
 ## Phase 2: Job intake & discovery (FR-02)
+Built (see [phase-2 report](phases/phase-2-report.md)):
+- Greenhouse, Lever and Ashby boards; links (ATS API or JSON-LD, robots-aware, SSRF-safe); pasted text.
+- Per-user postings with deduplication and closing.
+- Manual and daily runs; a jobs page with decisions.
+
+France Travail and Adzuna are deferred until credentials are available (ADR-0012).
+
+**Exit criterion still open:** a daily run against real boards in a deployed environment. Tests
+use recorded payloads on a fake web.
 - `JobSourceConnector` protocol + `UserUrlConnector`, `FranceTravailConnector`, `GreenhouseConnector`, `LeverConnector`, `AshbyConnector`, `AdzunaConnector`.
 - Quarantined extraction, normalisation, simhash dedup, sightings.
 - Scheduler (daily per user) + manual run + rate limiting.

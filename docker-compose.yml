@@ -41,9 +41,17 @@ services:
       CP_PUBLIC_WEB_URL: ${CP_PUBLIC_WEB_URL:-http://localhost:3000}
       CP_GOOGLE_CLIENT_ID: ${CP_GOOGLE_CLIENT_ID:-}
       CP_GOOGLE_CLIENT_SECRET: ${CP_GOOGLE_CLIENT_SECRET:-}
+      # Uploaded files: a volume shared by api (writes) and worker (scans, extracts text).
+      CP_STORAGE_DIR: /data/storage
+      CP_CLAMAV_HOST: clamav
+      # AI extraction (off when empty). The worker makes the call; the API only checks it is set.
+      CP_ANTHROPIC_API_KEY: ${CP_ANTHROPIC_API_KEY:-}
+      CP_LLM_MODEL: ${CP_LLM_MODEL:-claude-opus-5-5}
+      CP_LLM_MONTHLY_BUDGET_USD: ${CP_LLM_MONTHLY_BUDGET_USD:-5}
       # Trust X-Forwarded-For only from containers on the internal network (the web BFF), so
       # per-IP rate limits see the real client. The edge proxy must append the client IP.
       FORWARDED_ALLOW_IPS: 172.28.0.0/24
+    volumes: ["documents:/data/storage"]
     depends_on:
       migrate: { condition: service_completed_successfully }
     networks: [internal]
@@ -55,8 +63,18 @@ services:
     environment: *runtime-env
     healthcheck:
       disable: true  # the image's check probes HTTP; the worker serves none
+    volumes: ["documents:/data/storage"]
     depends_on:
       migrate: { condition: service_completed_successfully }
+      # Scans wait for ClamAV anyway (retried while it is unreachable); this just avoids
+      # starting before its first signature download, which takes a few minutes.
+      clamav: { condition: service_healthy }
+    networks: [internal]
+
+  # Malware scanning for uploads. Not published on the host; refreshes its signatures itself.
+  clamav:
+    image: clamav/clamav:1.4
+    volumes: ["clamav-db:/var/lib/clamav"]
     networks: [internal]
 
   web:
@@ -76,6 +94,8 @@ services:
 
 volumes:
   pgdata:
+  documents:
+  clamav-db:
 
 networks:
   internal:

@@ -3,6 +3,7 @@
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import timedelta
+from typing import cast
 
 import httpx
 import procrastinate
@@ -10,18 +11,45 @@ from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from psycopg import AsyncConnection
 from psycopg.rows import DictRow, dict_row
 from psycopg_pool import AsyncConnectionPool
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from careerpilot.documents.application.ports import MalwareScanner, TextExtractor
+from careerpilot.documents.application.services import DocumentRepos, DocumentService
+from careerpilot.documents.infrastructure.queue import (
+    DOCUMENT_SERVICE_KEY,
+    register_document_tasks,
+)
+from careerpilot.documents.infrastructure.repositories import SqlDocumentRepository
+from careerpilot.documents.infrastructure.scanner import ClamdScanner, NoScanner
+from careerpilot.documents.infrastructure.storage import FilesystemStorage
+from careerpilot.documents.infrastructure.text_extraction import SubprocessTextExtractor
+from careerpilot.extraction.application.ports import FactExtractor
+from careerpilot.extraction.application.services import ExtractionRepos, ExtractionService
+from careerpilot.extraction.infrastructure.claude import ClaudeFactExtractor
+from careerpilot.extraction.infrastructure.queue import (
+    EXTRACTION_SERVICE_KEY,
+    register_extraction_tasks,
+)
+from careerpilot.extraction.infrastructure.repositories import SqlExtractionRepository
 from careerpilot.governance.application.services import GovernanceService
 from careerpilot.governance.infrastructure.repositories import (
     SQL_GOVERNANCE_REPOS,
     NoCaps,
     NoIntegrations,
+    SqlAuditLog,
 )
 from careerpilot.identity.application.ports import OidcProvider
 from careerpilot.identity.application.services import AuthService
 from careerpilot.identity.domain.model import LockoutPolicy, SessionPolicy
 from careerpilot.identity.infrastructure.google import GoogleOidcProvider
 from careerpilot.identity.infrastructure.repositories import SQL_IDENTITY_REPOS, Argon2Hasher
+from careerpilot.jobs.application.services import JobRepos, JobsService
+from careerpilot.jobs.infrastructure.http import public_client
+from careerpilot.jobs.infrastructure.queue import JOBS_SERVICE_KEY, register_job_tasks
+from careerpilot.jobs.infrastructure.repositories import SqlDueUsers, SqlJobRepository
+from careerpilot.jobs.infrastructure.sources import AtsReader, UrlReader
+from careerpilot.knowledge.application.services import KnowledgeService
+from careerpilot.knowledge.infrastructure.repositories import SQL_KNOWLEDGE_REPOS
 from careerpilot.orchestration.application.services import WorkflowService
 from careerpilot.orchestration.infrastructure.engine import LangGraphEngine
 from careerpilot.orchestration.infrastructure.queue import (
@@ -29,11 +57,16 @@ from careerpilot.orchestration.infrastructure.queue import (
     ProcrastinateQueue,
     build_queue_app,
 )
-from careerpilot.orchestration.infrastructure.repositories import SQL_ORCHESTRATION_REPOS
+from careerpilot.orchestration.infrastructure.repositories import (
+    SQL_ORCHESTRATION_REPOS,
+    SqlActivityFeed,
+)
 from careerpilot.orchestration.infrastructure.workflows.demo_approval import DemoApprovalWorkflow
 from careerpilot.settings import Settings, google_redirect_uri
-from careerpilot.shared.infrastructure.db import Database
+from careerpilot.shared.application.transactions import Tx
+from careerpilot.shared.infrastructure.db import Database, SqlTx
 from careerpilot.shared.infrastructure.pg import libpq_url
+from careerpilot.shared.logging import get_logger
 
 
 @dataclass(slots=True)
@@ -42,11 +75,17 @@ class Container:
     db: Database
     auth: AuthService
     governance: GovernanceService
+    knowledge: KnowledgeService
+    documents: DocumentService
+    extraction: ExtractionService
+    jobs: JobsService
     workflows: WorkflowService
     queue_app: procrastinate.App
     checkpoint_pool: AsyncConnectionPool[AsyncConnection[DictRow]]
     engine: LangGraphEngine
     http: httpx.AsyncClient = field(default_factory=httpx.AsyncClient)
+    # Reads job sources: public addresses only (jobs/infrastructure/http.py).
+    public_http: httpx.AsyncClient = field(default_factory=public_client)
 
     async def start(self) -> None:
         await self.checkpoint_pool.open()
@@ -57,12 +96,18 @@ class Container:
         await self.queue_app.close_async()
         await self.checkpoint_pool.close()
         await self.http.aclose()
+        await self.public_http.aclose()
         await self.db.dispose()
 
     async def run_worker(self, **options: object) -> None:
         """Process queued jobs (blocks unless wait=False)."""
         await self.queue_app.run_worker_async(
-            additional_context={SERVICE_KEY: self.workflows},
+            additional_context={
+                SERVICE_KEY: self.workflows,
+                DOCUMENT_SERVICE_KEY: self.documents,
+                EXTRACTION_SERVICE_KEY: self.extraction,
+                JOBS_SERVICE_KEY: self.jobs,
+            },
             **options,  # type: ignore[arg-type]
         )
 
@@ -80,11 +125,41 @@ def _oidc_providers(settings: Settings, http: httpx.AsyncClient) -> dict[str, Oi
     return providers
 
 
+def _session(tx: Tx) -> AsyncSession:
+    return cast(SqlTx, tx).session
+
+
+def _scanner(settings: Settings) -> MalwareScanner:
+    if settings.clamav_host:
+        return ClamdScanner(settings.clamav_host, settings.clamav_port)
+    if settings.env == "prod":
+        raise RuntimeError("CP_CLAMAV_HOST is required in production: uploads must be scanned")
+    get_logger("bootstrap").warning("uploads_not_scanned", reason="CP_CLAMAV_HOST is not set")
+    return NoScanner()
+
+
+def _fact_extractor(settings: Settings) -> FactExtractor | None:
+    key = settings.anthropic_api_key
+    if key is None or not key.get_secret_value():
+        get_logger("bootstrap").info("ai_disabled", reason="CP_ANTHROPIC_API_KEY is not set")
+        return None
+    return ClaudeFactExtractor(
+        api_key=key.get_secret_value(), model=settings.llm_model, effort=settings.llm_effort
+    )
+
+
+_NO_EXTRACTOR = object()
+
+
 def build_container(
     settings: Settings,
     *,
     queue_connector: procrastinate.BaseConnector | None = None,
     oidc_providers: Mapping[str, OidcProvider] | None = None,
+    scanner: MalwareScanner | None = None,
+    extractor: TextExtractor | None = None,
+    fact_extractor: FactExtractor | object | None = _NO_EXTRACTOR,
+    public_http: httpx.AsyncClient | None = None,
 ) -> Container:
     db = Database(settings.database_url)
     # Outbound HTTP: no redirects followed, bounded timeouts (callers may tighten further).
@@ -116,6 +191,9 @@ def build_container(
     queue_app = build_queue_app(
         queue_connector or procrastinate.PsycopgConnector(conninfo=libpq_url(settings.database_url))
     )
+    register_document_tasks(queue_app)
+    register_extraction_tasks(queue_app)
+    register_job_tasks(queue_app)
     checkpoint_pool: AsyncConnectionPool[AsyncConnection[DictRow]] = AsyncConnectionPool(
         libpq_url(settings.database_url),
         open=False,
@@ -136,14 +214,64 @@ def build_container(
         engine=engine,
     )
     governance.decision_listeners.append(workflows.on_approval_decided)
+    knowledge = KnowledgeService(tx=db.transaction, repos=SQL_KNOWLEDGE_REPOS)
+    documents = DocumentService(
+        tx=db.transaction,
+        repos=DocumentRepos(
+            documents=lambda tx: SqlDocumentRepository(_session(tx)),
+            events=lambda tx: SqlActivityFeed(_session(tx)),
+            audit=lambda tx: SqlAuditLog(_session(tx)),
+        ),
+        storage=FilesystemStorage(settings.storage_dir),
+        scanner=scanner or _scanner(settings),
+        extractor=extractor or SubprocessTextExtractor(),
+        queue=ProcrastinateQueue(queue_app),
+    )
+    extraction = ExtractionService(
+        tx=db.transaction,
+        repos=ExtractionRepos(
+            runs=lambda tx: SqlExtractionRepository(_session(tx)),
+            events=lambda tx: SqlActivityFeed(_session(tx)),
+            audit=lambda tx: SqlAuditLog(_session(tx)),
+        ),
+        documents=documents,
+        knowledge=knowledge,
+        extractor=(
+            _fact_extractor(settings)
+            if fact_extractor is _NO_EXTRACTOR
+            else cast(FactExtractor | None, fact_extractor)
+        ),
+        queue=ProcrastinateQueue(queue_app),
+        monthly_budget_microusd=round(settings.llm_monthly_budget_usd * 1_000_000),
+    )
+    public_http = public_http or public_client()
+    ats = AtsReader(public_http)
+    jobs = JobsService(
+        tx=db.transaction,
+        repos=JobRepos(
+            jobs=lambda tx: SqlJobRepository(_session(tx)),
+            events=lambda tx: SqlActivityFeed(_session(tx)),
+            audit=lambda tx: SqlAuditLog(_session(tx)),
+        ),
+        boards=ats,
+        pages=UrlReader(public_http, ats),
+        knowledge=knowledge,
+        queue=ProcrastinateQueue(queue_app),
+        due=SqlDueUsers(db),
+    )
     return Container(
         settings=settings,
         db=db,
         auth=auth,
         governance=governance,
+        knowledge=knowledge,
+        documents=documents,
+        extraction=extraction,
+        jobs=jobs,
         workflows=workflows,
         queue_app=queue_app,
         checkpoint_pool=checkpoint_pool,
         engine=engine,
         http=http,
+        public_http=public_http,
     )

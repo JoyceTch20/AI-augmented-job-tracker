@@ -5,6 +5,9 @@ import { invalidationsFor } from "./events";
 describe("invalidationsFor", () => {
   it("refreshes runs and approvals when a run changes status", () => {
     expect(invalidationsFor("run.status")).toEqual([["runs"], ["approvals"]]);
+    expect(invalidationsFor("document.status")).toEqual([["documents"]]);
+    expect(invalidationsFor("extraction.status")).toEqual([["extraction-runs"], ["suggestions"], ["ai-status"]]);
+    expect(invalidationsFor("discovery.status")).toEqual([["discovery-runs"], ["jobs"], ["job-boards"]]);
   });
 
   it("ignores unknown events", () => {

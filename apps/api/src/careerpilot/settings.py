@@ -42,6 +42,19 @@ class Settings(BaseSettings):
     google_client_id: str | None = None
     google_client_secret: SecretStr | None = None
 
+    # Uploaded files (a Docker volume in Compose). Created on first write.
+    storage_dir: str = "./var/storage"
+    # ClamAV daemon. Required in production; without it, development marks files "not scanned".
+    clamav_host: str | None = None
+    clamav_port: int = Field(default=3310, ge=1, le=65535)
+
+    # AI features (Anthropic API). Off when no key is set; never commit the key.
+    anthropic_api_key: SecretStr | None = None
+    llm_model: str = "claude-opus-5-5"
+    llm_effort: Literal["low", "medium", "high", "xhigh", "max"] = "medium"
+    # Per-user spending cap on model calls, per calendar month (UTC).
+    llm_monthly_budget_usd: float = Field(default=5.0, ge=0)
+
     log_level: str = "INFO"
     log_json: bool = True
 

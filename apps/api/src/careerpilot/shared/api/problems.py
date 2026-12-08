@@ -42,6 +42,8 @@ async def _domain_error(_: Request, exc: Exception) -> JSONResponse:
         response = problem(429, "Too many requests", exc.code, exc.detail)
         response.headers["Retry-After"] = str(exc.retry_after)
         return response
+    if isinstance(exc, ValidationFailedError) and exc.errors:
+        return problem(422, "Validation failed", exc.code, exc.detail, errors=exc.errors)
     for cls, status, title in _STATUS:
         if isinstance(exc, cls):
             return problem(status, title, exc.code, exc.detail)

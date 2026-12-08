@@ -102,14 +102,60 @@ Caps and gates are checked before an approval is requested, so the user is never
 4. **Tool allowlists per agent** enforced by a wrapper that raises on any non-allowlisted tool, independent of the prompt.
 5. **Injection scanning** (`scan_untrusted_text`) flags suspicious content for UI display and logging. It's heuristic, not relied on for safety.
 6. **Output filters:** generated text is checked for URLs/emails/phone numbers not present in the knowledge base or posting.
-7. **Data sent to LLM providers:** a provider with no training on API data, and a DPA. Prompt/response bodies are not stored by default (only metadata in `llm_calls`); debug capture is opt-in per user and time-limited.
+7. **As built (Phase 1, CV extraction; ADR-0011):** the CV goes in a delimited block with an instruction to treat it as data; the call has no tools and a JSON-schema output; every item must quote the CV verbatim and items whose quote is not in the text, or whose fields fail validation, are dropped; survivors are suggestions the user accepts or rejects. Consent is required (checked on request and again in the worker) and the per-user monthly budget is enforced from `llm_calls`.
+8. **Data sent to LLM providers:** a provider with no training on API data, and a DPA. Prompt/response bodies are not stored by default (only metadata in `llm_calls`); debug capture is opt-in per user and time-limited.
 
 ## 6. File handling
-- Allowed types: PDF, DOCX, TEX, ZIP (LaTeX projects, max 50 entries), PNG/JPG (certificates). Magic-byte sniffing, max 10 MB per file, 200 MB per user (MVP).
-- ClamAV scan before any processing. Status `pending` files can't be parsed or downloaded.
-- Parsing (pdfminer/pypdf, python-docx, zip extraction with path-traversal and ratio checks) happens in the worker with resource limits.
+As built in Phase 1 ([ADR-0010](adr/0010-document-storage-and-processing.md)):
+- **Accepted types**, decided by content (magic bytes), never by name or browser:
+  - CV: PDF, DOCX, TEX.
+  - Certificate: PDF, PNG, JPEG.
+  - Evidence and other: PDF, DOCX, PNG, JPEG.
+  - ZIP LaTeX projects are not accepted yet (Phase 4).
+- **Limits:** 10 MB per file, read with a bounded read; 200 MB per user. DOCX archives are checked before they are opened: at most 1000 entries, 50 MB uncompressed, ratio 100, no absolute or `..` paths.
+- **ClamAV scan before any use.**
+  - `pending`, `infected` and `failed` versions cannot be downloaded or parsed. Infected bytes are deleted at once.
+  - An unreachable scanner is retried for about 1.5 hours, then the version is marked `failed`, never clean.
+  - Production refuses to start without `CP_CLAMAV_HOST`. The dev fallback is labelled "not virus-scanned" in the UI.
+- **Storage:**
+  - Keys are built from ids only and validated again (no path can leave the root).
+  - Files are written atomically with mode 0600.
+  - Display names are sanitised: no path, no quotes or control characters.
+- **Downloads** stream through the API as attachments with `X-Content-Type-Options: nosniff`, `Content-Security-Policy: sandbox; default-src 'none'` and `Cache-Control: private, no-store`. Baseline security headers never override a route's own.
+- **Parsing** (pypdf, python-docx, pylatexenc) runs in a child process of the worker:
+  - CPU limit (20 s), plus an address-space limit enforced on Linux (1 GB);
+  - wall-clock timeout (30 s);
+  - minimal environment.
+  - PDFs are read up to 30 pages; encrypted PDFs are refused. LaTeX comments are dropped. Text is capped at 100 000 characters.
 - LaTeX compile in `latex-sandbox`: Tectonic with no shell-escape, `--untrusted`, bundle pre-cached, **network disabled** (`network_mode: none`), read-only root FS, tmpfs workdir, 30 s CPU limit, 512 MB memory. Template rendering escapes all content (`\`, `{`, `}`, `$`, `&`, `#`, `^`, `_`, `~`, `%`) via a tested filter.
 - Generated content rendered in the UI is sanitised (Markdown → safe HTML, no raw HTML).
+
+## 6b. Outbound fetching of job sources (as built, Phase 2; ADR-0012)
+- **Only what the user asked for:** boards they follow, through the ATS's public JSON API, and
+  single pages they name. No crawling and no following of links found in pages.
+- **Restricted sites** (LinkedIn, Indeed, Glassdoor, Welcome to the Jungle, APEC, Monster) are
+  refused before any request; the user pastes the text instead.
+- **robots.txt** is honoured for every page read (RFC 9309; unreachable or 5xx means refused).
+  401, 403 and 429 answers stop the read.
+- **SSRF:**
+  - URL checks: http(s) only, no credentials, ports 80 and 443 only, no private names or IP
+    literals.
+  - Connect-time IP check in the HTTP backend, so DNS rebinding cannot reach internal
+    addresses.
+  - Redirects checked one by one (at most 3).
+  - Size caps and short timeouts.
+- **Identifiable user agent;** no proxies and no fingerprint spoofing.
+- **Untrusted content:**
+  - Descriptions become plain text on the server and are never rendered as HTML.
+  - Only http(s) links reach the page, opening with `noopener noreferrer nofollow`.
+- **Limits:**
+  - 30 imports per hour per user;
+  - one manual search per 10 minutes;
+  - 50 boards per user, 500 jobs per board.
+- **Isolation:**
+  - Jobs tables have RLS, and sightings reference postings through a composite key including
+    `user_id`.
+  - The daily scheduler sees only user ids, through a security-definer function.
 
 ## 7. Web automation rules (P2)
 - Domain allowlist per ATS; navigation outside it → stop.
@@ -127,6 +173,7 @@ Caps and gates are checked before an approval is requested, so the user is never
 - Data subject rights: export (JSON + original files), deletion, rectification (all editable).
 - Third-party personal data (contacts, P2): legitimate-interest assessment, per-user scope, minimisation, retention, opt-out handling (suppression list).
 - Logs: user ids hashed; no CV content, emails or tokens in logs (structlog redaction processor + tests).
+- AI processing (Phase 1): explicit, versioned, withdrawable consent before any CV text is sent to the AI provider, and only on the user's click. Operators must check the provider's terms (no training on API data, DPA, retention) before production; the in-app notice states only what the app itself does.
 
 ## 10. Security engineering process
 - CI: `ruff` security rules (bandit set), `pip-audit`, `pnpm audit`, `gitleaks`, Trivy image scan, CodeQL.

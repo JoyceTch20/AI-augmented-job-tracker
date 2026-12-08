@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 
+import { GettingStarted } from "@/components/getting-started";
 import { RunsPanel } from "@/components/runs-panel";
 import { Badge, Card } from "@/components/ui/card";
 import { useApprovals, useMe } from "@/lib/api/hooks";
 
 const UPCOMING = [
-  { title: "Profile & CV", phase: "Phase 1", text: "Upload your CV and validate the extracted facts." },
   { title: "Job discovery", phase: "Phase 2", text: "Daily search on official sources and company career pages." },
   { title: "Matching", phase: "Phase 3", text: "An explained compatibility score for every job." },
   { title: "Tailored documents", phase: "Phase 4", text: "CVs and letters built only from your validated facts." },
@@ -21,6 +21,8 @@ export default function DashboardPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold">Welcome{me.data ? `, ${me.data.display_name}` : ""}</h1>
+
+      <GettingStarted />
 
       <Card>
         <h2 className="font-medium">Needs your attention</h2>

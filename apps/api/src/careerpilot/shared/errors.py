@@ -1,5 +1,7 @@
 """Domain/application errors. The API layer maps them to RFC 9457 problem responses."""
 
+from typing import Any
+
 
 class DomainError(Exception):
     """Base class. `code` is a stable machine-readable identifier."""
@@ -22,7 +24,19 @@ class ConflictError(DomainError):
 
 
 class ValidationFailedError(DomainError):
+    """`errors` lists invalid fields like request validation does: {loc, msg, type}."""
+
     code = "VALIDATION_FAILED"
+
+    def __init__(
+        self,
+        detail: str = "",
+        *,
+        code: str | None = None,
+        errors: list[dict[str, Any]] | None = None,
+    ) -> None:
+        super().__init__(detail, code=code)
+        self.errors = errors or []
 
 
 class AuthenticationError(DomainError):

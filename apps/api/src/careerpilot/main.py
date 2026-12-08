@@ -6,9 +6,13 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from careerpilot.bootstrap import Container, build_container
+from careerpilot.documents.api.router import router as documents_router
+from careerpilot.extraction.api.router import router as extraction_router
 from careerpilot.governance.api.router import router as governance_router
 from careerpilot.identity.api.authenticator import SessionAuthenticator
 from careerpilot.identity.api.router import router as identity_router
+from careerpilot.jobs.api.router import router as jobs_router
+from careerpilot.knowledge.api.router import router as knowledge_router
 from careerpilot.orchestration.api.router import router as orchestration_router
 from careerpilot.settings import Settings, get_settings
 from careerpilot.shared.api.health import router as health_router
@@ -49,10 +53,23 @@ def create_app(settings: Settings | None = None, container: Container | None = N
     app.state.auth_service = container.auth
     app.state.governance = container.governance
     app.state.workflows = container.workflows
+    app.state.knowledge = container.knowledge
+    app.state.documents = container.documents
+    app.state.extraction = container.extraction
+    app.state.jobs = container.jobs
     app.state.authenticator = SessionAuthenticator(container.auth)
 
     register_problem_handlers(app)
     app.add_middleware(RequestContextMiddleware)
-    for router in (health_router, identity_router, governance_router, orchestration_router):
+    for router in (
+        health_router,
+        identity_router,
+        governance_router,
+        orchestration_router,
+        knowledge_router,
+        documents_router,
+        extraction_router,
+        jobs_router,
+    ):
         app.include_router(router, prefix=API_PREFIX)
     return app

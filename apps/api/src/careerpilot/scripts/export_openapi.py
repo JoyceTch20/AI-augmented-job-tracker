@@ -1,5 +1,6 @@
 """Print the OpenAPI document (committed to packages/api-contract; CI checks for drift)."""
 
+import contextlib
 import json
 import sys
 
@@ -15,7 +16,10 @@ def main() -> None:
         migration_database_url="postgresql+asyncpg://openapi@localhost/openapi",
         log_json=True,
     )
-    json.dump(create_app(settings).openapi(), sys.stdout, indent=2, sort_keys=True)
+    # Anything logged while the app is built goes to stderr: stdout carries only the JSON.
+    with contextlib.redirect_stdout(sys.stderr):
+        schema = create_app(settings).openapi()
+    json.dump(schema, sys.stdout, indent=2, sort_keys=True)
     sys.stdout.write("\n")
 
 

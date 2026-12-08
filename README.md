@@ -28,7 +28,7 @@ With Docker:
 
 ```bash
 cp .env.example .env   # then set the three passwords
-make up                # postgres, migrations, api :8000, worker, web :3000, mailpit :8025
+make up                # postgres, migrations, api :8000, worker, clamav, web :3000, mailpit :8025
 ```
 
 Without Docker (existing PostgreSQL): create the database and roles as in `infra/postgres/init-roles.sh`, then:
@@ -36,11 +36,15 @@ Without Docker (existing PostgreSQL): create the database and roles as in `infra
 ```bash
 cd apps/api && uv sync && uv run alembic upgrade head
 uv run uvicorn careerpilot.main:create_app --factory --port 8000
-uv run python -m careerpilot.worker   # second terminal: runs workflow jobs
+uv run python -m careerpilot.worker   # second terminal: runs workflow and document jobs
 pnpm install && pnpm web:dev
 ```
 
 Sign in with Google (optional): create an OAuth client of type "Web application" in Google Cloud, add the redirect URI `http://localhost:3000/api/v1/auth/google/callback`, and set `CP_GOOGLE_CLIENT_ID` and `CP_GOOGLE_CLIENT_SECRET`. Without them the button is hidden and the endpoints answer 404.
+
+Uploads are stored under `CP_STORAGE_DIR` (default `apps/api/var/storage`, git-ignored). They are scanned by ClamAV when `CP_CLAMAV_HOST` points at a `clamd` (Compose runs one). Without it, development marks uploads "not virus-scanned" and production refuses to start.
+
+AI extraction from CVs (optional): set `CP_ANTHROPIC_API_KEY` in `apps/api/.env` (from the Claude Console) and restart the API and the worker. Without it the feature is off and the app says so. Each user must agree to the AI notice first, and spending is capped per user per month (`CP_LLM_MONTHLY_BUDGET_USD`, default $5). See [ADR-0011](docs/adr/0011-ai-cv-extraction.md).
 
 Tests: backend integration tests need a PostgreSQL superuser DSN (each run creates and drops a throwaway database):
 

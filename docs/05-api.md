@@ -31,37 +31,71 @@
 | DELETE | `/me` | account deletion (re-auth required) |
 
 ### Profile & knowledge
+As built in Phase 1. Paths are under `/api/v1`.
+
 | Method | Path | Purpose |
 |---|---|---|
-| GET/PUT | `/profile` | identity, contact, headline |
-| GET/PUT | `/profile/preferences` | job preferences |
-| CRUD | `/profile/experiences`, `/profile/experiences/{id}/achievements` | |
-| CRUD | `/profile/educations`, `/projects`, `/skills`, `/certifications`, `/languages`, `/company-preferences` | |
-| GET | `/profile/suggestions` | pending AI-extracted fact suggestions |
-| POST | `/profile/suggestions/{id}/accept` · `/reject` | validate → `user_validated` |
-| GET | `/profile/facts/{table}/{id}/history` | revision history |
-| GET | `/onboarding` · PUT `/onboarding/step/{step}` | resumable onboarding |
+| GET/PUT | `/profile` · GET `/profile/history` | identity, contact, headline (PUT replaces the whole object) |
+| GET/PUT | `/preferences` · GET `/preferences/history` | job preferences |
+| GET | `/facts` | every fact, grouped by kind |
+| GET/POST | `/facts/{kinds}` | list / create, where `{kinds}` is `experiences`, `achievements`, `education`, `projects`, `skills`, `certifications` or `languages`; typed body per kind |
+| PUT/DELETE | `/facts/{kinds}/{id}` | edit (a machine-made fact becomes `user_validated`) / delete (an experience takes its achievements with it) |
+| POST | `/facts/{kinds}/{id}/validate` | confirm a machine-made fact as is → `user_validated` |
+| GET | `/facts/{id}/history` | revision history |
+| GET | `/suggestions?status=` | fact suggestions (created by agents only) |
+| POST | `/suggestions/{id}/accept` (optional edited `data`) · `/reject` | accept → `user_validated` fact keeping its source quote; an achievement proposed under a pending experience (`parent_suggestion_id`) needs that experience accepted first (409 `SUGGESTION_PARENT_PENDING`); rejecting an experience rejects its pending achievements |
+
+Onboarding has no endpoint: the dashboard checklist is computed from the profile, documents, facts, suggestions and preferences (no extra state to keep in sync).
+
+Errors: `FACT_INVALID` and `REQUEST_INVALID` (422) include `errors: [{loc, msg, type}]`. Other codes: `FACT_DUPLICATE` (409), `FACT_PROTECTED`, `SUGGESTION_DECIDED`.
 
 ### Documents
-| Method | Path | Purpose |
-|---|---|---|
-| POST | `/documents` (multipart) | upload; returns doc + scan status |
-| GET | `/documents?kind=` · `/documents/{id}` | list/detail |
-| GET | `/documents/{id}/versions` · `/versions/{vid}/download` | short-lived signed URL |
-| POST | `/documents/{id}/extract` | start CV extraction run → suggestions |
-| DELETE | `/documents/{id}` | delete (all versions) |
+As built in Phase 1 part A ([ADR-0010](adr/0010-document-storage-and-processing.md)):
 
-### Jobs & matching
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/jobs?status=&min_score=&q=&source=&remote=&sort=` | user's job feed (`user_jobs` + posting + latest match) |
-| GET | `/jobs/{user_job_id}` | detail incl. requirements, sightings, match |
-| POST | `/jobs/import-url` `{url}` | manual URL import (202 + run) |
-| POST | `/jobs/{id}/shortlist` · `/dismiss` · `/star` | user decisions |
-| POST | `/jobs/{id}/match` | recompute match |
-| POST | `/discovery/runs` | trigger discovery now |
-| GET | `/discovery/sources` | sources, enabled state, last run stats |
-| GET/PUT | `/matching/config` | preset / weights |
+| POST | `/documents` (multipart: `file`, `kind`, `title?`) | upload (201); scan and text extraction run in the worker, status updates arrive as `document.status` events |
+| POST | `/documents/{id}/versions` (multipart: `file`) | new version, same kind rules |
+| GET | `/documents` · `/documents/{id}` | list / detail with every version |
+| GET | `/documents/{id}/versions/{vid}/content` | download through the API (attachment, `nosniff`, CSP sandbox, `no-store`); 409 `DOCUMENT_NOT_READY` / `DOCUMENT_BLOCKED` unless scanned clean |
+| GET | `/documents/{id}/versions/{vid}/text` | extracted text; 404 `TEXT_NOT_AVAILABLE` |
+| DELETE | `/documents/{id}` | delete the document, all versions and their files |
+
+Upload errors (422): `FILE_EMPTY`, `FILE_TOO_LARGE`, `FILE_TYPE_REFUSED`, `FILE_INVALID`, `QUOTA_EXCEEDED`.
+
+### AI extraction
+As built in Phase 1 part B ([ADR-0011](adr/0011-ai-cv-extraction.md)):
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/ai/status` | `configured` (server has a key), `consent`, `notice_version`, this month's `spent_usd` / `budget_usd` |
+| PUT | `/ai/consent` (`{notice_version}`) | agree to the current notice (422 `CONSENT_NOTICE_OUTDATED` for an old one) |
+| DELETE | `/ai/consent` | withdraw (immediate, audited) |
+| POST | `/documents/{id}/extract` | 202: queue a run on the CV's current version (returns the in-flight run if there is one). 409 `AI_NOT_CONFIGURED`, `CONSENT_REQUIRED`, `AI_BUDGET_EXCEEDED`, `TEXT_NOT_READY`, `EXTRACTION_ACTIVE`; 422 `EXTRACTION_NOT_CV` |
+| GET | `/extraction-runs?document_id=&limit=` | runs, newest first: `status` (`queued`/`running`/`done`/`failed`), `proposed_count`, `dropped_count`, `error` |
+
+A run's progress arrives as `extraction.status` events; its results are ordinary suggestions.
+Failure reasons: `no_consent`, `budget_exceeded`, `refused`, `too_long`, `invalid_output`,
+`provider_unavailable`, `not_configured`, `text_unavailable`, `stale`, `internal`.
+
+### Jobs & discovery
+As built in Phase 2 ([ADR-0012](adr/0012-job-discovery.md)):
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/jobs?decision=&starred=&q=&source=&remote=&include_closed=&limit=&offset=` | the user's jobs, newest first; closed ones only with `include_closed` |
+| GET | `/jobs/{id}` | detail with the plain-text description and every sighting |
+| PATCH | `/jobs/{id}` `{decision?, starred?}` | shortlist, dismiss, back to review, star |
+| POST | `/jobs/import-url` `{url}` | read one job page now: 201 new, 200 already known. 422 `URL_INVALID`, `URL_NOT_PUBLIC`, `SOURCE_RESTRICTED`, `ROBOTS_DISALLOWED`, `PAGE_NOT_A_JOB`, `PAGE_TOO_LARGE`; 404 `SOURCE_NOT_FOUND`; 409 `SOURCE_UNAVAILABLE`; 429 `RATE_LIMITED` |
+| POST | `/jobs/import-text` `{title, company, text, location?, url?}` | add pasted text: 201 or 200 as above; 422 `TEXT_TOO_SHORT` |
+| GET | `/job-sources` | supported board sources, their docs and `tos_reviewed_at` |
+| GET · POST | `/job-boards` `{kind, token}` | followed boards; following reads the board once to check it. 409 `BOARD_EXISTS`, 422 `BOARD_TOKEN`, `SOURCE_KIND`, `TOO_MANY_BOARDS`, 404 `SOURCE_NOT_FOUND` |
+| PATCH · DELETE | `/job-boards/{id}` `{enabled}` | pause or resume; unfollow (its postings stay) |
+| POST | `/discovery/runs` | 202: search the followed boards now. 409 `NO_BOARDS`; 429 `DISCOVERY_COOLDOWN` (10 minutes) |
+| GET | `/discovery/runs?limit=` | recent runs with counts and per-board errors |
+
+A run's progress arrives as `discovery.status` events. Matching (`/jobs/{id}/match`,
+`/matching/config`) comes in Phase 3.
 
 ### Applications & document generation
 | Method | Path | Purpose |
@@ -152,5 +186,6 @@ data: {"run_id":"…","workflow":"prepare_application","node":"ValidateFacts","s
 | Auth endpoints | 10/min/IP, progressive lockout per account |
 | General API | 300/min/user |
 | Run-starting endpoints | 30/hour/user |
-| Manual URL import | 50/day/user |
+| Job imports (link or text) | 30/hour/user (as built) |
+| Manual discovery | once per 10 minutes/user (as built) |
 | Approvals decision | 60/min/user |
