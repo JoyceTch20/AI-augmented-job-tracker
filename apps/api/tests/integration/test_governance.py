@@ -80,8 +80,12 @@ async def test_authorize_outcomes(app_client: AsyncClient) -> None:
     allowed = await gov.authorize(uid, "test.draft", {"x": 1}, actor="agent:test")
     assert allowed.decision.kind is DecisionKind.ALLOW and allowed.approval_id is None
 
-    not_impl = await gov.authorize(uid, "email.send", {"x": 1}, actor="agent:test")
+    not_impl = await gov.authorize(uid, "application.submit", {"x": 1}, actor="agent:test")
     assert not_impl.decision.reason is DenyReason.NOT_IMPLEMENTED
+
+    # Sending email exists since Phase 6, but needs Gmail connected first.
+    no_gmail = await gov.authorize(uid, "email.send", {"x": 1}, actor="agent:test")
+    assert no_gmail.decision.reason is DenyReason.INTEGRATION_REQUIRED
 
     blocked = await gov.authorize(
         uid,

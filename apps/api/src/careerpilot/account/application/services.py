@@ -4,8 +4,8 @@ import io
 import json
 import re
 import zipfile
-from collections.abc import Callable
-from dataclasses import dataclass
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
@@ -63,6 +63,8 @@ class AccountService:
     closer: AccountCloser
     integration_source: IntegrationSource
     clock: Clock = utcnow
+    # Run before the rows go, e.g. revoke the Gmail token at Google. Failures are logged.
+    before_delete: list[Callable[[UUID], Awaitable[None]]] = field(default_factory=list)
 
     async def export(self, user_id: UUID) -> Export:
         data: dict[str, list[dict[str, Any]]] = {}
@@ -111,6 +113,11 @@ class AccountService:
     async def delete_account(self, user_id: UUID, confirm_email: str) -> None:
         """Close the account (no more sign-in), then remove every row and file. Not reversible."""
         await self.closer.close_account(user_id, confirm_email)
+        for hook in self.before_delete:
+            try:
+                await hook(user_id)
+            except Exception:
+                log.exception("account_before_delete_failed", user_id=str(user_id))
         async with self.tx(user_id) as tx:
             await self.audit(tx).append(
                 AuditEntry(

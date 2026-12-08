@@ -194,6 +194,15 @@ All four have RLS. `applications` has no delete for the app role; `source_of_sub
 | `contact_emails` | id, contact_id, user_id, email, kind (`personal_professional`/`generic`), verification_status (`public_verified`/`provider_verified`/`inferred_unverified`/`bounced`), source_url, provider, checked_at |
 | `outreach_messages` | id, user_id, contact_id, application_id, channel, subject, body, status (`draft`/`approved`/`gmail_draft_created`/`sent`/`copied`/`failed`), external_id (gmail draft/message id), approval_request_id, sent_at |
 
+**As built in Phase 6** (migration `0013`, [ADR-0017](adr/0017-gmail-and-outreach-drafts.md)): no `contacts` or `contact_emails` yet (Phase 8). The recipient lives on the message.
+
+| Table | Key columns |
+|---|---|
+| `mail_connections` | id, user_id, provider (`gmail`, unique per user), status (`connected`/`expired`), account_email, scopes text[], token_ciphertext, wrapped_key, token_key_id (AES-256-GCM envelope; user id and provider bound as associated data), access_expires_at, connected_at, last_used_at, last_error. Replaces the planned `integrations` table |
+| `outreach_messages` | id, user_id, application_id (composite FK), channel (`email`/`follow_up`/`linkedin_note`/`linkedin_message`), language, recipient_email, recipient_name, recipient_source (`posting`/`user`, set exactly when there is an address), linkedin_url, subject, body (≤ 20 000), attach_documents, status (`draft`/`awaiting_approval`/`sending`/`gmail_draft`/`sent`/`sent_manually`/`failed`; `sent_at` set exactly when sent), approval_id, external_id, copied_at, last_error |
+
+Both have RLS. The export leaves the token columns out.
+
 ### Orchestration
 | Table | Key columns |
 |---|---|

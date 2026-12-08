@@ -95,6 +95,8 @@ Caps and gates are checked before an approval is requested, so the user is never
 - Token revocation: on disconnect or account deletion, call the provider revocation endpoint, then delete ciphertext.
 - Minimal OAuth scopes. Gmail: `gmail.compose` (drafts + send) only when outreach is enabled; `gmail.readonly` only if alert ingestion is enabled (P2). Note: both are restricted scopes (Google verification + CASA for public launch).
 
+**As built in Phase 6** ([ADR-0017](adr/0017-gmail-and-outreach-drafts.md)): Gmail tokens use AES-256-GCM envelope encryption with a per-connection data key wrapped by a master key from `CP_TOKEN_KEYS` (rotation by key id). User id and provider are associated data, so a ciphertext moved to another row fails. Only `gmail.compose` is requested (plus `openid email`); a consent without it is refused and revoked. Tokens never appear in responses, logs, audit data or the export; disconnecting and deleting the account revoke them at Google. `email.create_draft` and `email.send` are now implemented; `email.send` is capped at 20 per day and can never be set to "allow". The approved payload binds attachments by SHA-256 and the sending mailbox; execution refuses if either changed.
+
 ## 5. LLM & prompt-injection defences
 1. **Trust labelling:** all external text (job descriptions, web pages, emails, uploaded docs) is wrapped as `UntrustedText` and can only be passed to `LLMPort.extract(schema=…, tools=None)`.
 2. **Quarantined extraction:** these calls have **no tools** and a strict output schema. Output is validated by Pydantic plus value constraints (URLs must match the source domain, emails must match regex, enums only).

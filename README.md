@@ -42,6 +42,8 @@ pnpm install && pnpm web:dev
 
 Sign in with Google (optional): create an OAuth client of type "Web application" in Google Cloud, add the redirect URI `http://localhost:3000/api/v1/auth/google/callback`, and set `CP_GOOGLE_CLIENT_ID` and `CP_GOOGLE_CLIENT_SECRET`. Without them the button is hidden and the endpoints answer 404.
 
+Gmail (optional, [ADR-0017](docs/adr/0017-gmail-and-outreach-drafts.md)): with the same client, enable the Gmail API, add the redirect URI `http://localhost:3000/api/v1/integrations/gmail/callback`, add your Google account as a test user (`gmail.compose` is a restricted scope), and set `CP_TOKEN_KEYS` to `k1:<32 random bytes, base64>`. Without them, outreach messages can still be copied, opened in your mail app or downloaded as `.eml`; nothing is ever sent without your approval of the exact email.
+
 Uploads are stored under `CP_STORAGE_DIR` (default `apps/api/var/storage`, git-ignored). They are scanned by ClamAV when `CP_CLAMAV_HOST` points at a `clamd` (Compose runs one). Without it, development marks uploads "not virus-scanned" and production refuses to start.
 
 AI extraction from CVs (optional): set `CP_ANTHROPIC_API_KEY` in `apps/api/.env` (from the Claude Console) and restart the API and the worker. Without it the feature is off and the app says so. Each user must agree to the AI notice first, and spending is capped per user per month (`CP_LLM_MONTHLY_BUDGET_USD`, default $5). See [ADR-0011](docs/adr/0011-ai-cv-extraction.md).

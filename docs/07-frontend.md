@@ -62,6 +62,18 @@ flowchart LR
   delete). A permission matrix and automation settings wait for Phase 6, when there is
   something to permit.
 
+**As built in Phase 6:**
+- "Reach out" on `/pipeline/[id]`: new message (email, follow-up, LinkedIn note or message;
+  English or French; addresses found in the posting offered, none guessed), an editor with a
+  character count, issues on the saved version, and actions: copy, open in your mail app,
+  download `.eml`, create a Gmail draft, "Send with Gmail…" (which shows the approval card for
+  the exact email right there), "I sent it myself". LinkedIn: copy and open the profile only.
+- Every address shows where it came from and "Not verified".
+- Approval cards show an email as an email, with the raw payload under "Exact data".
+- `/settings/integrations` has a Gmail card (connect, disconnect, reconnect when Google
+  withdrew access). The permission matrix at `/settings/permissions` (from Phase 0) now lists
+  the email actions as available.
+
 ## 3. UX rules
 - **Action Inbox pattern:** everything waiting on the user is in one place (approvals, fact reviews, manual actions), with a count badge in the sidebar.
 - **Provenance is always visible** on facts and contacts. AI-inferred content is visually distinct and never pre-checked.

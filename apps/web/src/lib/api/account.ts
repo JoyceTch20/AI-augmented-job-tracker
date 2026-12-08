@@ -13,7 +13,7 @@ export function useIntegrations() {
   });
 }
 
-async function problemOf(response: Response): Promise<ApiError> {
+export async function problemOf(response: Response): Promise<ApiError> {
   const p = (await response.json().catch(() => ({}))) as Partial<Problem>;
   return new ApiError({
     status: response.status,

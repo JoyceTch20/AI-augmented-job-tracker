@@ -15,6 +15,7 @@ from careerpilot.extraction.application.ports import ExtractorError
 from careerpilot.extraction.domain.model import Candidate, LlmUsage
 from careerpilot.identity.application.services import pkce_challenge
 from careerpilot.identity.domain.model import ExternalIdentity
+from careerpilot.mail.application.ports import Grant, Refreshed
 from careerpilot.shared.errors import AuthenticationError
 from tests.samples import EICAR_MARKER
 
@@ -201,3 +202,73 @@ def text_pdf(text: str, per_page: int = 8000) -> bytes:
         f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode()
     )
     return bytes(out)
+
+
+class FakeGmail:
+    """Google OAuth and the Gmail API, in memory. Records every call; never logs a token."""
+
+    def __init__(self) -> None:
+        self.account = "dana.martin@gmail.com"
+        self.challenges: dict[str, str] = {}  # state -> code_challenge
+        self.grant_scopes = [
+            "openid",
+            "email",
+            "https://www.googleapis.com/auth/gmail.compose",
+        ]
+        self.refresh_revoked = False
+        self.expires_in: int | None = 3600
+        self.refreshes = 0
+        self.revoked: list[str] = []
+        self.rejected_access: set[str] = set()
+        self.drafts: list[tuple[str, bytes]] = []
+        self.sent: list[tuple[str, bytes]] = []
+        self._n = 0
+
+    # --- OAuthClient ---
+    def authorization_url(self, *, state: str, code_challenge: str, login_hint: str | None) -> str:
+        self.challenges[state] = code_challenge
+        return "https://accounts.google.com/o/oauth2/v2/auth?" + urlencode({"state": state})
+
+    async def exchange(self, *, code: str, code_verifier: str) -> Grant:
+        from careerpilot.mail.application.ports import MailProviderError
+
+        if pkce_challenge(code_verifier) not in self.challenges.values():
+            raise MailProviderError("bad verifier", code="OAUTH_CODE_REFUSED")
+        if code != "good-code":
+            raise MailProviderError("refused", code="OAUTH_CODE_REFUSED")
+        self._n += 1
+        return Grant(
+            access_token=f"access-{self._n}",
+            refresh_token=f"refresh-{self._n}",
+            expires_in=self.expires_in,
+            scopes=list(self.grant_scopes),
+            email=self.account,
+        )
+
+    async def refresh(self, refresh_token: str) -> Refreshed:
+        from careerpilot.mail.application.ports import TokenRevokedError
+
+        if self.refresh_revoked:
+            raise TokenRevokedError
+        self.refreshes += 1
+        return Refreshed(access_token=f"refreshed-{self.refreshes}", expires_in=3600)
+
+    async def revoke(self, token: str) -> None:
+        self.revoked.append(token)
+
+    # --- MailApi ---
+    async def create_draft(self, access_token: str, raw: bytes) -> str:
+        self._check(access_token)
+        self.drafts.append((access_token, raw))
+        return f"draft-{len(self.drafts)}"
+
+    async def send(self, access_token: str, raw: bytes) -> str:
+        self._check(access_token)
+        self.sent.append((access_token, raw))
+        return f"msg-{len(self.sent)}"
+
+    def _check(self, access_token: str) -> None:
+        from careerpilot.mail.application.ports import AccessTokenRejectedError
+
+        if access_token in self.rejected_access:
+            raise AccessTokenRejectedError

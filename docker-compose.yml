@@ -41,6 +41,7 @@ services:
       CP_PUBLIC_WEB_URL: ${CP_PUBLIC_WEB_URL:-http://localhost:3000}
       CP_GOOGLE_CLIENT_ID: ${CP_GOOGLE_CLIENT_ID:-}
       CP_GOOGLE_CLIENT_SECRET: ${CP_GOOGLE_CLIENT_SECRET:-}
+      CP_TOKEN_KEYS: ${CP_TOKEN_KEYS:-}
       # Uploaded files: a volume shared by api (writes) and worker (scans, extracts text).
       CP_STORAGE_DIR: /data/storage
       CP_CLAMAV_HOST: clamav

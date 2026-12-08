@@ -240,7 +240,7 @@ async def test_integrations(app_client: AsyncClient) -> None:
     items = {i["key"]: i for i in resp.json()}
     assert set(items) == {"google", "gmail", "ai", "pdf", "scanner"}
     assert items["google"]["state"] == "not_connected"
-    assert items["gmail"]["state"] == "planned"
+    assert items["gmail"]["state"] == "not_configured"
     raw = resp.text.lower()
     for leak in ("sk-ant", "/usr/", "/private/", "tectonic_bin", "secret"):
         assert leak not in raw, leak

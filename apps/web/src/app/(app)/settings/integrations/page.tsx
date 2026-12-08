@@ -1,9 +1,14 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
+
+import { Button } from "@/components/ui/button";
 import { Badge, Card } from "@/components/ui/card";
 import { useIntegrations } from "@/lib/api/account";
 import { describeError } from "@/lib/api/client";
 import { useAiStatus } from "@/lib/api/ai";
+import { GMAIL_CONNECT_URL, GMAIL_ERRORS, useDisconnectGmail, useGmail } from "@/lib/api/outreach";
 
 const STATE_LABELS: Record<string, { label: string; tone: "ok" | "warn" | "neutral" }> = {
   connected: { label: "Connected", tone: "ok" },
@@ -11,7 +16,68 @@ const STATE_LABELS: Record<string, { label: string; tone: "ok" | "warn" | "neutr
   not_connected: { label: "Not connected", tone: "neutral" },
   not_configured: { label: "Not set up", tone: "warn" },
   planned: { label: "Coming later", tone: "neutral" },
+  expired: { label: "Reconnect needed", tone: "warn" },
 };
+
+/** Connect or disconnect Gmail. Connecting leaves for Google's consent screen and comes back. */
+function GmailCard() {
+  const gmail = useGmail();
+  const disconnect = useDisconnectGmail();
+  // Google sends the browser back here with ?gmail=connected or ?gmail_error=CODE.
+  const params = useSearchParams();
+  const error = params.get("gmail_error");
+  const result =
+    params.get("gmail") === "connected"
+      ? { ok: true, text: "Gmail is connected." }
+      : error
+        ? { ok: false, text: GMAIL_ERRORS[error] ?? `Gmail was not connected (${error}).` }
+        : null;
+
+  if (!gmail.data?.enabled) return null;
+  const g = gmail.data;
+  return (
+    <Card className="space-y-2">
+      <h2 className="font-medium">Gmail</h2>
+      {result && (
+        <p role="status" className={`text-sm ${result.ok ? "text-green-800" : "text-red-700"}`}>
+          {result.text}
+        </p>
+      )}
+      <p className="text-sm text-slate-600">
+        CareerPilot asks Google only to create drafts and send email, never to read your mailbox. A draft lands in
+        your Gmail drafts; an email is sent only after you approve that exact email.
+      </p>
+      {g.connected ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-sm">
+            Connected as <strong>{g.account_email}</strong>
+          </span>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => disconnect.mutate()}
+            disabled={disconnect.isPending}
+          >
+            Disconnect
+          </Button>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-3">
+          {g.status === "expired" && (
+            <span className="text-sm text-amber-800">Google withdrew access for {g.account_email}.</span>
+          )}
+          <a
+            href={GMAIL_CONNECT_URL}
+            className="inline-flex h-9 items-center rounded-md bg-brand-600 px-4 text-sm font-medium text-white"
+          >
+            {g.status === "expired" ? "Reconnect Gmail" : "Connect Gmail"}
+          </a>
+        </div>
+      )}
+      {disconnect.error && <p className="text-sm text-red-700">{describeError(disconnect.error)}</p>}
+    </Card>
+  );
+}
 
 export default function IntegrationsPage() {
   const integrations = useIntegrations();
@@ -27,6 +93,9 @@ export default function IntegrationsPage() {
         <p className="text-sm text-slate-600">What CareerPilot is connected to, and what it has used this month.</p>
       </div>
       {integrations.error && <p className="text-sm text-red-700">{describeError(integrations.error)}</p>}
+      <Suspense fallback={null}>
+        <GmailCard />
+      </Suspense>
       <Card>
         <ul className="divide-y divide-slate-100">
           {integrations.data?.map((i) => {

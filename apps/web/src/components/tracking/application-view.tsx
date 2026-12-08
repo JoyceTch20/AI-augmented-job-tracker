@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 
+import { OutreachPanel } from "@/components/outreach/outreach-panel";
 import { StatusBadge } from "@/components/tracking/pipeline";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -80,6 +81,7 @@ export function ApplicationView({ app }: { app: ApplicationDetail }) {
       {(app.can_submit || app.submitted_at) && <PackagePanel app={app} />}
       {app.can_submit && <SubmissionForm app={app} />}
       {app.submitted_at && <SubmissionSummary app={app} />}
+      <OutreachPanel appId={app.id} />
       <Interviews app={app} />
       <Notes app={app} />
       <History app={app} />

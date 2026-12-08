@@ -99,6 +99,8 @@ embeddings; the golden set of 20 pairs passes.
 ## Phase 6: Gmail & outreach drafts (FR-07 partial)
 Gmail OAuth (testing mode), encrypted tokens, `email.create_draft`, per-message send approval, LinkedIn copy-text drafts, generic recruiting email from company site.
 
+> As built: see the [Phase 6 report](phases/phase-6-report.md). Recipients come from the posting or from you; reading company sites for addresses moves to Phase 8.
+
 ## Phase 7: Assisted auto-apply (FR-05 P2)
 Browser sandbox, Greenhouse/Lever/Ashby form adapters, hard stops, screenshot approvals, evidence capture.
 

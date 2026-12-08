@@ -15,8 +15,10 @@ from careerpilot.identity.api.authenticator import SessionAuthenticator
 from careerpilot.identity.api.router import router as identity_router
 from careerpilot.jobs.api.router import router as jobs_router
 from careerpilot.knowledge.api.router import router as knowledge_router
+from careerpilot.mail.api.router import router as mail_router
 from careerpilot.matching.api.router import router as matching_router
 from careerpilot.orchestration.api.router import router as orchestration_router
+from careerpilot.outreach.api.router import router as outreach_router
 from careerpilot.settings import Settings, get_settings
 from careerpilot.shared.api.health import router as health_router
 from careerpilot.shared.api.middleware import RequestContextMiddleware
@@ -65,6 +67,8 @@ def create_app(settings: Settings | None = None, container: Container | None = N
     app.state.builder = container.builder
     app.state.tracking = container.tracking
     app.state.account = container.account
+    app.state.mail = container.mail
+    app.state.outreach = container.outreach
     app.state.authenticator = SessionAuthenticator(container.auth)
 
     register_problem_handlers(app)
@@ -82,6 +86,8 @@ def create_app(settings: Settings | None = None, container: Container | None = N
         builder_router,
         tracking_router,
         account_router,
+        mail_router,
+        outreach_router,
     ):
         app.include_router(router, prefix=API_PREFIX)
     return app

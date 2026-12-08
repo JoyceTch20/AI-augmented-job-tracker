@@ -10,6 +10,7 @@ so that a missing database fails the run instead.
 """
 
 import asyncio
+import base64
 import os
 import uuid
 from collections.abc import AsyncIterator, Iterator
@@ -22,13 +23,14 @@ from alembic import command
 from alembic.config import Config
 from httpx import ASGITransport, AsyncClient
 from procrastinate.testing import InMemoryConnector
+from pydantic import SecretStr
 from sqlalchemy.engine import make_url
 
 from careerpilot.bootstrap import Container, build_container
 from careerpilot.identity.application.ports import OidcProvider
 from careerpilot.main import create_app
 from careerpilot.settings import Settings
-from tests.fakes import FakeCompiler, FakeJobWeb, FakeOidcProvider, FakeScanner
+from tests.fakes import FakeCompiler, FakeGmail, FakeJobWeb, FakeOidcProvider, FakeScanner
 
 API_ROOT = Path(__file__).resolve().parents[1]
 APP_ROLE = "careerpilot_app_test"
@@ -115,6 +117,7 @@ async def _started_container(
     settings: Settings,
     oidc_providers: dict[str, OidcProvider] | None = None,
     job_web: FakeJobWeb | None = None,
+    gmail: FakeGmail | None = None,
 ) -> Container:
     # In-memory queue: tests run the worker explicitly with `run_jobs(client)`.
     container = build_container(
@@ -126,6 +129,9 @@ async def _started_container(
         public_http=(job_web or FakeJobWeb()).client(),
         # PDFs come from a fake compiler (real Tectonic: tests/integration/test_latex_compile.py).
         compiler=FakeCompiler(),
+        # Gmail: off unless a test asks for the fake (no Google client in tests).
+        mail_oauth=gmail,
+        mail_api=gmail,
     )
     # Periodic tasks fire on the wall clock (minute 17 for the daily discovery): left in, they
     # would start runs in whichever test happens to drain the queue then. Tests call
@@ -143,6 +149,32 @@ def job_web() -> FakeJobWeb:
 @pytest.fixture
 async def app_client(test_db: DbFixture, job_web: FakeJobWeb) -> AsyncIterator[AsyncClient]:
     container = await _started_container(test_db.settings, job_web=job_web)
+    app = create_app(container=container)
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="https://testserver"
+    ) as client:
+        client.app = app  # type: ignore[attr-defined]
+        client.container = container  # type: ignore[attr-defined]
+        yield client
+    await container.stop()
+
+
+# A throwaway 32-byte key, for tests only.
+TEST_TOKEN_KEYS = "test1:" + base64.b64encode(bytes(range(32))).decode()
+
+
+@pytest.fixture
+def fake_gmail() -> FakeGmail:
+    return FakeGmail()
+
+
+@pytest.fixture
+async def gmail_client(
+    test_db: DbFixture, job_web: FakeJobWeb, fake_gmail: FakeGmail
+) -> AsyncIterator[AsyncClient]:
+    """Like app_client, with Gmail configured against an in-memory Google."""
+    settings = test_db.settings.model_copy(update={"token_keys": SecretStr(TEST_TOKEN_KEYS)})
+    container = await _started_container(settings, job_web=job_web, gmail=fake_gmail)
     app = create_app(container=container)
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="https://testserver"

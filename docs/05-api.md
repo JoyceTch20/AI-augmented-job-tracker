@@ -182,6 +182,24 @@ Live updates: a `tracking.status` event.
 | POST | `/outreach/drafts` `{application_id, contact_id?, channel}` |
 | POST | `/outreach/{id}/gmail-draft` · `/send` (send → creates approval request) |
 
+**As built in Phase 6** ([ADR-0017](adr/0017-gmail-and-outreach-drafts.md)):
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/integrations/gmail` | enabled on this server, connected, mailbox, last use. Never a token |
+| GET | `/integrations/gmail/connect` · `/callback` | browser redirects for the OAuth flow (PKCE, state cookie); back to `/settings/integrations?gmail=connected` or `?gmail_error=CODE` |
+| DELETE | `/integrations/gmail` | revoke at Google, delete the tokens (204) |
+| GET | `/applications/{id}/outreach` · `/outreach` | messages for one application · all |
+| GET | `/applications/{id}/outreach/recipients` | addresses found in the posting (never guessed) |
+| POST | `/applications/{id}/outreach` `{channel, language, recipient_email?, recipient_name?, linkedin_url?}` | a first draft from templates (201) |
+| GET · PATCH · DELETE | `/outreach/{id}` | detail with `issues`, `attachments`, `mailto`, `approval_status`; edit (`MESSAGE_LOCKED` while waiting or once sent) |
+| POST | `/outreach/{id}/gmail-draft` | `email.create_draft`: done at once, or an approval if you chose "ask" |
+| POST | `/outreach/{id}/send-request` | `email.send`: always an approval of the exact email. `MESSAGE_HAS_ERRORS`, `MAIL_NOT_CONFIGURED`, `MAIL_NOT_CONNECTED`, `CAP_EXCEEDED` |
+| POST | `/outreach/{id}/cancel` · `/copied` · `/sent-manually` | withdraw the approval · you copied it · you sent it yourself |
+| GET | `/outreach/{id}/eml` | the email as `message/rfc822`, attachments included, `X-Unsent: 1` |
+
+Live updates: an `outreach.status` event.
+
 ### Admin (role `admin`, separate router, audited)
 `GET /admin/metrics`, `GET /admin/sources`, `PATCH /admin/sources/{id}` (disable connector). No admin read access to user documents by default.
 

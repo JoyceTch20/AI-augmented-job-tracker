@@ -1,10 +1,11 @@
 """Composition root: the only place that wires concrete adapters to application services."""
 
+import hashlib
 import shutil
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from datetime import timedelta
-from typing import cast
+from datetime import UTC, datetime, timedelta
+from typing import Any, cast
 from uuid import UUID
 
 import httpx
@@ -51,6 +52,9 @@ from careerpilot.extraction.infrastructure.queue import (
 )
 from careerpilot.extraction.infrastructure.repositories import SqlExtractionRepository
 from careerpilot.governance.application.services import GovernanceService
+from careerpilot.governance.domain.approvals import Approval, ApprovalDecision, ApprovalStatus
+from careerpilot.governance.domain.gates import GateResult, Violation
+from careerpilot.governance.domain.gates import Severity as GateSeverity
 from careerpilot.governance.infrastructure.repositories import (
     SQL_GOVERNANCE_REPOS,
     NoCaps,
@@ -70,6 +74,11 @@ from careerpilot.jobs.infrastructure.sources import AtsReader, UrlReader
 from careerpilot.knowledge.application.services import KnowledgeService
 from careerpilot.knowledge.domain.facts import PROTECTED, FactKind
 from careerpilot.knowledge.infrastructure.repositories import SQL_KNOWLEDGE_REPOS
+from careerpilot.mail.application.ports import MailApi, OAuthClient
+from careerpilot.mail.application.services import MailService
+from careerpilot.mail.infrastructure.crypto import EnvelopeCipher
+from careerpilot.mail.infrastructure.google import GmailApi, GoogleMailOAuth
+from careerpilot.mail.infrastructure.repositories import SqlConnectionRepository
 from careerpilot.matching.application.services import MatchingService, MatchRepos
 from careerpilot.matching.infrastructure.queue import (
     MATCHING_SERVICE_KEY,
@@ -92,9 +101,18 @@ from careerpilot.orchestration.infrastructure.workflows.demo_approval import Dem
 from careerpilot.orchestration.infrastructure.workflows.prepare_application import (
     PrepareApplicationWorkflow,
 )
-from careerpilot.settings import Settings, google_redirect_uri
+from careerpilot.outreach.application.ports import ApprovalInfo, AuthOutcome, Executor
+from careerpilot.outreach.application.services import OutreachService
+from careerpilot.outreach.domain.context import Attachment, OutreachContext, Sender
+from careerpilot.outreach.infrastructure.queue import (
+    OUTREACH_SERVICE_KEY,
+    ProcrastinateSendQueue,
+    register_outreach_tasks,
+)
+from careerpilot.outreach.infrastructure.repositories import SqlOutreachRepository
+from careerpilot.settings import Settings, gmail_redirect_uri, google_redirect_uri
 from careerpilot.shared.application.transactions import Tx
-from careerpilot.shared.errors import ValidationFailedError
+from careerpilot.shared.errors import ConflictError, NotFoundError, ValidationFailedError
 from careerpilot.shared.infrastructure.db import Database, SqlTx
 from careerpilot.shared.infrastructure.pg import libpq_url
 from careerpilot.shared.logging import get_logger
@@ -122,6 +140,8 @@ class Container:
     builder: BuilderService
     tracking: TrackingService
     account: AccountService
+    mail: MailService
+    outreach: OutreachService
     workflows: WorkflowService
     queue_app: procrastinate.App
     checkpoint_pool: AsyncConnectionPool[AsyncConnection[DictRow]]
@@ -152,6 +172,7 @@ class Container:
                 JOBS_SERVICE_KEY: self.jobs,
                 MATCHING_SERVICE_KEY: self.matching,
                 BUILDER_SERVICE_KEY: self.builder,
+                OUTREACH_SERVICE_KEY: self.outreach,
             },
             **options,  # type: ignore[arg-type]
         )
@@ -190,6 +211,148 @@ def _fact_extractor(settings: Settings) -> FactExtractor | None:
         return None
     return ClaudeFactExtractor(
         api_key=key.get_secret_value(), model=settings.llm_model, effort=settings.llm_effort
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class _MailIntegrations:
+    """Governance's view of connected integrations."""
+
+    mail: MailService
+
+    async def is_connected(self, user_id: UUID, provider: str) -> bool:
+        return provider == "gmail" and await self.mail.is_connected(user_id)
+
+
+@dataclass(frozen=True, slots=True)
+class _SendCaps:
+    outreach: OutreachService
+
+    async def within_caps(self, user_id: UUID, action: str) -> bool:
+        if action == "email.send":
+            return await self.outreach.within_send_cap(user_id)
+        return True
+
+
+@dataclass(frozen=True, slots=True)
+class _OutreachContexts:
+    """Outreach's view of an application: the job, your profile, the approved documents."""
+
+    tracking: TrackingService
+    jobs: JobsService
+    builder: BuilderService
+    knowledge: KnowledgeService
+
+    async def context(self, user_id: UUID, application_id: UUID) -> OutreachContext:
+        app = await self.tracking.get(user_id, application_id)  # 404 when not yours
+        posting = await self.jobs.get_posting(user_id, app.posting_id)
+        profile = (await self.knowledge.get_profile(user_id)).model_dump(mode="json")
+        attachments: tuple[Attachment, ...] = ()
+        draft = await self.builder.for_posting(user_id, app.posting_id)
+        if (
+            draft is not None
+            and draft.status.value == "approved"
+            and draft.approved_cv_version_id
+            and draft.approved_letter_version_id
+        ):
+            cv = await self.builder.version(user_id, draft.id, draft.approved_cv_version_id)
+            letter = await self.builder.version(user_id, draft.id, draft.approved_letter_version_id)
+            if cv.pdf_sha256 and letter.pdf_sha256:
+                attachments = (
+                    Attachment("cv", draft.id, cv.id, cv.pdf_sha256),
+                    Attachment("letter", draft.id, letter.id, letter.pdf_sha256),
+                )
+        return OutreachContext(
+            application_id=app.id,
+            application_status=app.status.value,
+            submitted_at=app.submitted_at,
+            job_title=posting.title,
+            company=posting.company,
+            posting_text=posting.description,
+            apply_url=posting.apply_url,
+            sender=Sender(
+                first_name=profile.get("first_name"),
+                last_name=profile.get("last_name"),
+                headline=profile.get("headline"),
+                email=profile.get("email_public"),
+                phone=profile.get("phone"),
+                linkedin_url=profile.get("linkedin_url"),
+                website_url=profile.get("website_url"),
+            ),
+            attachments=attachments,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class _OutreachPdfs:
+    builder: BuilderService
+
+    async def read(self, user_id: UUID, attachment: Attachment) -> bytes:
+        version, data = await self.builder.pdf(user_id, attachment.draft_id, attachment.version_id)
+        digest = hashlib.sha256(data).hexdigest()
+        if version.pdf_sha256 != attachment.sha256 or digest != attachment.sha256:
+            raise ConflictError(
+                "An attached PDF changed since it was approved", code="ATTACHMENT_CHANGED"
+            )
+        return data
+
+
+@dataclass(frozen=True, slots=True)
+class _OutreachApprovals:
+    """Outreach's view of governance: authorize, execute once, inspect, withdraw."""
+
+    governance: GovernanceService
+
+    async def authorize(
+        self,
+        user_id: UUID,
+        action: str,
+        payload: dict[str, Any],
+        *,
+        preview: dict[str, Any],
+        gates_passed: bool,
+    ) -> AuthOutcome:
+        gates = (
+            ()
+            if gates_passed
+            else (GateResult("outreach_message", (Violation("HAS_ERRORS", GateSeverity.BLOCK),)),)
+        )
+        out = await self.governance.authorize(
+            user_id, action, payload, actor="agent:outreach", preview=preview, gate_results=gates
+        )
+        return AuthOutcome(
+            kind=out.decision.kind.value,
+            reason=out.decision.reason.value if out.decision.reason else None,
+            approval_id=out.approval_id,
+        )
+
+    async def execute(self, user_id: UUID, approval_id: UUID, executor: Executor) -> dict[str, Any]:
+        return await self.governance.execute_approved(
+            user_id, approval_id, executor, actor="agent:outreach"
+        )
+
+    async def info(self, user_id: UUID, approval_id: UUID) -> ApprovalInfo | None:
+        try:
+            a = await self.governance.get_approval(user_id, approval_id)
+        except NotFoundError:
+            return None
+        return ApprovalInfo(a.display_status(datetime.now(UTC)), a.payload_sha256)
+
+    async def reject(self, user_id: UUID, approval_id: UUID, payload_sha256: str) -> None:
+        await self.governance.decide_approval(
+            user_id, approval_id, ApprovalDecision.REJECT, payload_sha256, "Withdrawn by you"
+        )
+
+
+def _mail_oauth(settings: Settings, http: httpx.AsyncClient) -> OAuthClient | None:
+    secret = settings.google_client_secret
+    if not (settings.google_client_id and secret and secret.get_secret_value()):
+        return None
+    return GoogleMailOAuth(
+        client_id=settings.google_client_id,
+        client_secret=secret.get_secret_value(),
+        redirect_uri=gmail_redirect_uri(settings),
+        http=http,
     )
 
 
@@ -349,10 +512,12 @@ class _Integrations:
     settings: Settings
     auth: AuthService
     extraction: ExtractionService
+    mail: MailService
     scanned: bool
 
     async def integrations(self, user_id: UUID) -> list[Integration]:
         methods = await self.auth.sign_in_methods(user_id)
+        gmail = await self.mail.status(user_id)
         ai = await self.extraction.status(user_id)
         google = "google" in methods
         tectonic = shutil.which(self.settings.tectonic_bin) is not None
@@ -366,8 +531,22 @@ class _Integrations:
             Integration(
                 "gmail",
                 "Gmail",
-                "planned",
-                "Email drafts in your mailbox come in a later version. Nothing is sent today.",
+                (
+                    "not_configured"
+                    if not self.mail.enabled
+                    else gmail.status.value
+                    if gmail
+                    else "not_connected"
+                ),
+                (
+                    "Not set up on this server: copy emails or open them in your mail app."
+                    if not self.mail.enabled
+                    else f"{gmail.account_email}. Drafts only; each send needs your approval."
+                    if gmail and gmail.status.value == "connected"
+                    else "Access was withdrawn: reconnect to use Gmail."
+                    if gmail
+                    else "Connect to create drafts in Gmail and send after your approval."
+                ),
             ),
             Integration(
                 "ai",
@@ -410,6 +589,8 @@ def build_container(
     fact_extractor: FactExtractor | object | None = _NO_EXTRACTOR,
     public_http: httpx.AsyncClient | None = None,
     compiler: DocumentCompiler | None = None,
+    mail_oauth: OAuthClient | object | None = _NO_EXTRACTOR,
+    mail_api: MailApi | None = None,
 ) -> Container:
     db = Database(settings.database_url)
     # Outbound HTTP: no redirects followed, bounded timeouts (callers may tighten further).
@@ -446,6 +627,7 @@ def build_container(
     register_job_tasks(queue_app)
     register_matching_tasks(queue_app)
     register_builder_tasks(queue_app)
+    register_outreach_tasks(queue_app)
     checkpoint_pool: AsyncConnectionPool[AsyncConnection[DictRow]] = AsyncConnectionPool(
         libpq_url(settings.database_url),
         open=False,
@@ -558,6 +740,46 @@ def build_container(
     )
     # Applications follow their draft (the builder only knows it has a listener).
     builder.listeners.append(tracking.on_draft_status)
+    token_keys = settings.token_keys.get_secret_value() if settings.token_keys else None
+    mail = MailService(
+        tx=db.transaction,
+        repo=lambda tx: SqlConnectionRepository(_session(tx)),
+        audit=lambda tx: SqlAuditLog(_session(tx)),
+        cipher=EnvelopeCipher.from_spec(token_keys),
+        oauth=(
+            _mail_oauth(settings, http)
+            if mail_oauth is _NO_EXTRACTOR
+            else cast(OAuthClient | None, mail_oauth)
+        ),
+        api=mail_api or GmailApi(http),
+    )
+    outreach = OutreachService(
+        tx=db.transaction,
+        repo=lambda tx: SqlOutreachRepository(_session(tx)),
+        audit=lambda tx: SqlAuditLog(_session(tx)),
+        events=lambda tx: SqlActivityFeed(_session(tx)),
+        contexts=_OutreachContexts(tracking, jobs, builder, knowledge),
+        pdfs=_OutreachPdfs(builder),
+        mailbox=mail,
+        approvals=_OutreachApprovals(governance),
+        queue=ProcrastinateSendQueue(queue_app),
+    )
+    governance.integrations = _MailIntegrations(mail)
+    governance.caps = _SendCaps(outreach)
+
+    async def _outreach_decided(approval: Approval) -> None:
+        await outreach.on_approval_decided(
+            approval.user_id,
+            approval.id,
+            approval.action,
+            approved=approval.status is ApprovalStatus.APPROVED,
+        )
+
+    governance.decision_listeners.append(_outreach_decided)
+
+    async def _revoke_gmail(user_id: UUID) -> None:
+        await mail.disconnect(user_id)
+
     account = AccountService(
         tx=db.transaction,
         reader=lambda tx: SqlDataReader(_session(tx)),
@@ -566,8 +788,9 @@ def build_container(
         files=storage,
         closer=auth,
         integration_source=_Integrations(
-            settings, auth, extraction, scanned=bool(settings.clamav_host)
+            settings, auth, extraction, mail, scanned=bool(settings.clamav_host)
         ),
+        before_delete=[_revoke_gmail],
     )
     return Container(
         settings=settings,
@@ -582,6 +805,8 @@ def build_container(
         builder=builder,
         tracking=tracking,
         account=account,
+        mail=mail,
+        outreach=outreach,
         workflows=workflows,
         queue_app=queue_app,
         checkpoint_pool=checkpoint_pool,

@@ -41,6 +41,10 @@ class Settings(BaseSettings):
     # redirect URI <public_web_url>/api/v1/auth/google/callback).
     google_client_id: str | None = None
     google_client_secret: SecretStr | None = None
+    # Gmail (ADR-0017) uses the same Google client, redirect URI
+    # <public_web_url>/api/v1/integrations/gmail/callback, and needs an encryption key for the
+    # tokens: `id:base64-32-bytes`, comma separated, the first one encrypts. Never commit it.
+    token_keys: SecretStr | None = None
 
     # Uploaded files (a Docker volume in Compose). Created on first write.
     storage_dir: str = "./var/storage"
@@ -72,3 +76,7 @@ def get_settings() -> Settings:
 
 def google_redirect_uri(settings: Settings) -> str:
     return f"{settings.public_web_url.rstrip('/')}/api/v1/auth/google/callback"
+
+
+def gmail_redirect_uri(settings: Settings) -> str:
+    return f"{settings.public_web_url.rstrip('/')}/api/v1/integrations/gmail/callback"

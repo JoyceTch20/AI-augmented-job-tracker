@@ -20,3 +20,4 @@ Format: Context · Decision · Alternatives · Consequences. Status: Proposed �
 | [0014](0014-deterministic-application-builder.md) | Application builder: selection, not writing; a truth gate; review before approval | Accepted |
 | [0015](0015-application-tracking.md) | Application tracking: a code-defined state machine, events as history, manual submission only | Accepted |
 | [0016](0016-data-export-and-account-deletion.md) | Data export from a checked data map; immediate account deletion through a purge function | Accepted |
+| [0017](0017-gmail-and-outreach-drafts.md) | Gmail connection with envelope-encrypted tokens; template outreach; every send approved | Accepted |

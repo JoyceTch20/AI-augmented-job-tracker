@@ -36,6 +36,9 @@ EXPORTED: Mapping[str, frozenset[str]] = {
     "application_events": frozenset(),
     "interviews": frozenset(),
     "application_notes": frozenset(),
+    # The tokens stay out: they are secrets, and useless outside this server's keys.
+    "mail_connections": frozenset({"token_ciphertext", "wrapped_key", "token_key_id"}),
+    "outreach_messages": frozenset(),
     "permission_policies": frozenset(),
     "approval_requests": frozenset(),
     "workflow_runs": frozenset(),
