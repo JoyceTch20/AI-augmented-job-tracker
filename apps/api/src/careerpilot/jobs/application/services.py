@@ -5,7 +5,7 @@ where and when it was seen (sightings), and the same job seen twice is stored on
 """
 
 import hashlib
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from typing import Any, Literal, Protocol
@@ -103,6 +103,9 @@ class JobsService:
     queue: JobQueue
     due: DueUsers
     clock: Clock = utcnow
+    # Called after postings were added or changed (wired to matching by the composition root;
+    # jobs does not depend on matching). Failures are logged, never raised to the caller.
+    on_postings_changed: Callable[[UUID], Awaitable[None]] | None = None
 
     # --- followed boards ---------------------------------------------------------------
 
@@ -242,6 +245,8 @@ class JobsService:
             )
             await self.repos.jobs(tx).save_run(done)
             await self._event(tx, done)
+        if done.new or done.updated:
+            await self._changed(user_id)
         return done
 
     async def _ingest_board(
@@ -416,9 +421,21 @@ class JobsService:
             posting = await repo.find_by_sighting(raw.source, raw.external_id)
         if posting is None:  # pragma: no cover - the ingest just stored it
             raise NotFoundError("Job not found", code="JOB_NOT_FOUND")
+        await self._changed(user_id)
         return Imported(await self.get_posting(user_id, posting.id), outcome == "new")
 
     # --- the feed ------------------------------------------------------------------------
+
+    async def open_postings(self, user_id: UUID, limit: int = 2000) -> list[Posting]:
+        """Every open posting, newest first (for matching)."""
+        async with self.tx(user_id) as tx:
+            return await self.repos.jobs(tx).open_postings(limit)
+
+    async def record_match_summaries(
+        self, user_id: UUID, summaries: list[tuple[UUID, int | None, float | None]]
+    ) -> None:
+        async with self.tx(user_id) as tx:
+            await self.repos.jobs(tx).set_match_summaries(summaries)
 
     async def list_postings(self, user_id: UUID, query: PostingQuery) -> list[Posting]:
         async with self.tx(user_id) as tx:
@@ -453,6 +470,14 @@ class JobsService:
             return updated
 
     # --- helpers ---------------------------------------------------------------------------
+
+    async def _changed(self, user_id: UUID) -> None:
+        if self.on_postings_changed is None:
+            return
+        try:
+            await self.on_postings_changed(user_id)
+        except Exception:  # matching is a follow-up: it must not fail an import or a run
+            log.exception("postings_changed_hook_failed")
 
     async def _event(self, tx: Tx, run: DiscoveryRunRecord) -> None:
         await self.repos.events(tx).publish(

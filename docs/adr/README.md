@@ -16,3 +16,4 @@ Format: Context · Decision · Alternatives · Consequences. Status: Proposed �
 | [0010](0010-document-storage-and-processing.md) | Uploaded documents on a local volume, scanned and parsed in isolation | Accepted |
 | [0011](0011-ai-cv-extraction.md) | Reading CVs with Claude: consent, grounded quotes, suggestions only, per-user budget | Accepted |
 | [0012](0012-job-discovery.md) | Job discovery: per-user postings, ATS board APIs, safe page reading, daily runs | Accepted |
+| [0013](0013-deterministic-matching.md) | Deterministic, explainable matching from confirmed facts | Accepted |

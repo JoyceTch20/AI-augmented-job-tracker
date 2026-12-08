@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge, Card } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/input";
+import { MatchPanel } from "@/components/jobs/match-panel";
 import { describeError } from "@/lib/api/client";
 import {
   PAGE_SIZE,
@@ -20,6 +21,14 @@ import {
   type RemoteMode,
   type SourceKind,
 } from "@/lib/api/jobs";
+import {
+  scoreText,
+  scoreTone,
+  useMatchingConfig,
+  useSetPreset,
+  type PostingSort,
+  type Preset,
+} from "@/lib/api/matching";
 import { cn } from "@/lib/utils";
 
 const VIEWS: { label: string; filters: JobFilters }[] = [
@@ -36,6 +45,7 @@ export function JobFeed({ selected, onSelect }: { selected: string | null; onSel
   const [source, setSource] = useState<SourceKind | "">("");
   const [remote, setRemote] = useState<RemoteMode | "">("");
   const [includeClosed, setIncludeClosed] = useState(false);
+  const [sort, setSort] = useState<PostingSort>("score");
   const [offset, setOffset] = useState(0);
   const filters: JobFilters = {
     ...VIEWS[view]?.filters,
@@ -43,6 +53,7 @@ export function JobFeed({ selected, onSelect }: { selected: string | null; onSel
     source: source || undefined,
     remote: remote || undefined,
     include_closed: includeClosed || undefined,
+    sort,
   };
   const jobs = useJobs(filters, offset);
   const reset = () => setOffset(0);
@@ -69,7 +80,7 @@ export function JobFeed({ selected, onSelect }: { selected: string | null; onSel
           </Button>
         ))}
       </div>
-      <div className="grid gap-3 sm:grid-cols-[1fr_9rem_9rem_auto] sm:items-end">
+      <div className="grid gap-3 sm:grid-cols-[1fr_9rem_9rem_11rem_auto] sm:items-end">
         <div className="space-y-1">
           <Label htmlFor="job-q">Search title, company or text</Label>
           <Input
@@ -119,6 +130,20 @@ export function JobFeed({ selected, onSelect }: { selected: string | null; onSel
             ))}
           </Select>
         </div>
+        <div className="space-y-1">
+          <Label htmlFor="job-sort">Order</Label>
+          <Select
+            id="job-sort"
+            value={sort}
+            onChange={(e) => {
+              setSort(e.target.value as PostingSort);
+              reset();
+            }}
+          >
+            <option value="score">Best compatibility</option>
+            <option value="recent">Newest</option>
+          </Select>
+        </div>
         <label className="flex h-10 items-center gap-2 text-sm text-slate-700">
           <input
             type="checkbox"
@@ -131,6 +156,7 @@ export function JobFeed({ selected, onSelect }: { selected: string | null; onSel
           Show closed
         </label>
       </div>
+      <PresetPicker />
       {jobs.error && (
         <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">
           {describeError(jobs.error)}
@@ -199,6 +225,9 @@ function JobCard({ job, open, onToggle }: { job: JobSummary; open: boolean; onTo
           </button>
           <p className="text-sm text-slate-600">{jobMeta(job)}</p>
           <div className="flex flex-wrap gap-1">
+            {scoreText(job.match_score, job.match_confidence) && (
+              <Badge tone={scoreTone(job.match_score)}>{scoreText(job.match_score, job.match_confidence)}</Badge>
+            )}
             {job.decision !== "new" && (
               <Badge tone={job.decision === "shortlisted" ? "ok" : "neutral"}>{DECISION_LABELS[job.decision]}</Badge>
             )}
@@ -251,6 +280,7 @@ function JobDetail({ id }: { id: string }) {
   const apply = safeHref(job.data.apply_url);
   return (
     <div className="space-y-3 border-t border-slate-100 pt-3">
+      <MatchPanel jobId={id} />
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
         <span>First seen {new Date(job.data.first_seen_at).toLocaleDateString()}</span>
         {job.data.posted_at && <span>Posted {new Date(job.data.posted_at).toLocaleDateString()}</span>}
@@ -276,6 +306,36 @@ function JobDetail({ id }: { id: string }) {
           </a>{" "}
           <span className="text-slate-500">(applications are never sent without your approval)</span>
         </p>
+      )}
+    </div>
+  );
+}
+
+/** How the compatibility score weighs skills against your preferences. */
+function PresetPicker() {
+  const config = useMatchingConfig();
+  const setPreset = useSetPreset();
+  if (!config.data) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-sm text-slate-700">
+      <Label htmlFor="match-preset">Compatibility weighs</Label>
+      <Select
+        id="match-preset"
+        className="w-auto"
+        value={config.data.preset}
+        disabled={setPreset.isPending}
+        onChange={(e) => setPreset.mutate(e.target.value as Preset)}
+      >
+        {config.data.presets.map((p) => (
+          <option key={p.name} value={p.name}>
+            {p.label}
+          </option>
+        ))}
+      </Select>
+      {setPreset.error && (
+        <span role="alert" className="text-red-700">
+          {describeError(setPreset.error)}
+        </span>
       )}
     </div>
   );

@@ -20,6 +20,7 @@ export type JobFilters = {
   source?: SourceKind;
   remote?: RemoteMode;
   include_closed?: boolean;
+  sort?: Schemas["PostingSort"];
 };
 
 export const jobKeys = {

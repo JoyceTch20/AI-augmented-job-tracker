@@ -82,6 +82,9 @@ class Posting:
     starred: bool = False
     discovered_via: SourceKind = SourceKind.URL
     sources: list["Sighting"] = field(default_factory=list)
+    # Written by matching (a summary for sorting the feed); jobs does not interpret it.
+    match_score: int | None = None
+    match_confidence: float | None = None
 
 
 @dataclass(frozen=True, slots=True)

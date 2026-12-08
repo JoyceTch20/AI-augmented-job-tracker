@@ -62,6 +62,9 @@ use recorded payloads on a fake web.
 **Exit:** daily discovery yields deduplicated postings with sources/timestamps; connector contract tests against recorded fixtures.
 
 ## Phase 3: Matching (FR-03)
+**As built** ([ADR-0013](adr/0013-deterministic-matching.md), [report](phases/phase-3-report.md)):
+deterministic requirement reading and a skill taxonomy instead of LLM extraction and
+embeddings; the golden set of 20 pairs passes.
 - Requirement extraction (cached, global), skill normalisation (embeddings + ESCO seed), scoring engine with presets, eligibility flags, explanation generation.
 - Job detail page with breakdown.
 **Exit:** golden set of 20 (profile, job) pairs with expected score bands and skill classifications passes.

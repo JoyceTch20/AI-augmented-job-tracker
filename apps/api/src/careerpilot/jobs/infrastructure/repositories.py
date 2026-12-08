@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from careerpilot.jobs.application.records import (
     DiscoveryRunRecord,
     PostingQuery,
+    PostingSort,
     RunState,
     RunTrigger,
 )
@@ -78,6 +79,8 @@ def _posting(r: JobPostingRow, sightings: list[Sighting] | None = None) -> Posti
         starred=r.starred,
         discovered_via=SourceKind(r.discovered_via),
         sources=sightings or [],
+        match_score=r.match_score,
+        match_confidence=r.match_confidence,
     )
 
 
@@ -244,6 +247,25 @@ class SqlJobRepository:
         )
         return _posting(row, [_sighting(s) for s in sightings.all()])
 
+    async def set_match_summaries(
+        self, summaries: list[tuple[UUID, int | None, float | None]]
+    ) -> None:
+        for posting_id, score, confidence in summaries:
+            await self._s.execute(
+                update(JobPostingRow)
+                .where(JobPostingRow.id == posting_id)
+                .values(match_score=score, match_confidence=confidence)
+            )
+
+    async def open_postings(self, limit: int) -> list[Posting]:
+        rows = await self._s.scalars(
+            select(JobPostingRow)
+            .where(JobPostingRow.status == PostingStatus.OPEN.value)
+            .order_by(JobPostingRow.last_seen_at.desc())
+            .limit(limit)
+        )
+        return [_posting(r) for r in rows.all()]
+
     async def list_postings(self, query: PostingQuery) -> list[Posting]:
         stmt = select(JobPostingRow)
         if query.decision is not None:
@@ -274,11 +296,12 @@ class SqlJobRepository:
                     cast(JobPostingRow.location, Text).ilike(pattern, escape="\\"),
                 )
             )
-        stmt = (
-            stmt.order_by(JobPostingRow.starred.desc(), JobPostingRow.first_seen_at.desc())
-            .limit(query.limit)
-            .offset(query.offset)
+        order = (
+            (JobPostingRow.match_score.desc().nulls_last(), JobPostingRow.first_seen_at.desc())
+            if query.sort is PostingSort.SCORE
+            else (JobPostingRow.starred.desc(), JobPostingRow.first_seen_at.desc())
         )
+        stmt = stmt.order_by(*order, JobPostingRow.id).limit(query.limit).offset(query.offset)
         rows = (await self._s.scalars(stmt)).all()
         if not rows:
             return []

@@ -96,6 +96,13 @@ class JobSourceConnector(Protocol):
 ### 3.2 JobMatchingAgent
 **Responsibility:** explainable compatibility between one user profile snapshot and one posting.
 
+> **As built in Phase 3** ([ADR-0013](adr/0013-deterministic-matching.md)): matching is fully
+> deterministic and calls no model. Skills use a curated taxonomy (aliases, families,
+> implications) instead of embeddings; requirements are read by rules; the candidate is built
+> from confirmed facts only; the explanation is assembled from the breakdown. Skill
+> `importance` is `required` or `preferred`, skills are one list with a `status`, and there is
+> no `similarity` field. The design below is kept as the target for an optional LLM pass.
+
 | | |
 |---|---|
 | Input | `MatchInput { user_id, posting_id, scoring_config_id }` |

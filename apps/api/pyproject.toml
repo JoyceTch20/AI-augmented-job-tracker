@@ -91,6 +91,7 @@ containers = [
   "careerpilot.documents",
   "careerpilot.extraction",
   "careerpilot.jobs",
+  "careerpilot.matching",
 ]
 
 [[tool.importlinter.contracts]]
@@ -104,6 +105,7 @@ source_modules = [
   "careerpilot.documents.domain",
   "careerpilot.extraction.domain",
   "careerpilot.jobs.domain",
+  "careerpilot.matching.domain",
 ]
 forbidden_modules = ["fastapi", "sqlalchemy", "asyncpg", "starlette", "langgraph", "procrastinate", "careerpilot.shared.infrastructure"]
 
@@ -118,6 +120,7 @@ source_modules = [
   "careerpilot.documents.application",
   "careerpilot.extraction.application",
   "careerpilot.jobs.application",
+  "careerpilot.matching.application",
 ]
 forbidden_modules = ["fastapi", "sqlalchemy", "asyncpg", "starlette", "langgraph", "procrastinate", "psycopg"]
 
@@ -207,3 +210,24 @@ name = "Outbound HTTP for job sources stays in jobs infrastructure"
 type = "forbidden"
 source_modules = ["careerpilot.jobs.domain", "careerpilot.jobs.application"]
 forbidden_modules = ["httpx", "httpcore", "anyio"]
+
+[[tool.importlinter.contracts]]
+name = "Only the composition root uses matching; matching reads jobs and knowledge, never the reverse"
+type = "forbidden"
+source_modules = [
+  "careerpilot.identity",
+  "careerpilot.governance",
+  "careerpilot.orchestration",
+  "careerpilot.knowledge",
+  "careerpilot.documents",
+  "careerpilot.extraction",
+  "careerpilot.jobs",
+  "careerpilot.shared",
+]
+forbidden_modules = ["careerpilot.matching"]
+
+[[tool.importlinter.contracts]]
+name = "Matching never calls a model or the network (deterministic, ADR-0013)"
+type = "forbidden"
+source_modules = ["careerpilot.matching"]
+forbidden_modules = ["anthropic", "httpx", "httpcore", "careerpilot.extraction"]

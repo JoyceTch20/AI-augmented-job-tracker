@@ -35,6 +35,11 @@ class DiscoveryRunRecord:
     finished_at: datetime | None = None
 
 
+class PostingSort(StrEnum):
+    RECENT = "recent"  # starred first, then newest
+    SCORE = "score"  # best compatibility first; unscored last
+
+
 @dataclass(frozen=True, slots=True)
 class PostingQuery:
     decision: Decision | None = None
@@ -45,3 +50,4 @@ class PostingQuery:
     include_closed: bool = False
     limit: int = 50
     offset: int = 0
+    sort: PostingSort = PostingSort.RECENT

@@ -955,6 +955,64 @@ export interface paths {
         patch: operations["update_job_api_v1_jobs__job_id__patch"];
         trace?: never;
     };
+    "/api/v1/jobs/{job_id}/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Match
+         * @description The job's compatibility breakdown, recomputed first if the profile or job changed.
+         */
+        get: operations["get_match_api_v1_jobs__job_id__match_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/matching/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Config */
+        get: operations["get_config_api_v1_matching_config_get"];
+        /** Put Config */
+        put: operations["put_config_api_v1_matching_config_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/matching/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refresh
+         * @description Queue a refresh of out-of-date scores (no-op when everything is current).
+         */
+        post: operations["refresh_api_v1_matching_refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -1516,6 +1574,11 @@ export interface components {
             /** Payload Sha256 */
             payload_sha256: string;
         };
+        /**
+         * Dimension
+         * @enum {string}
+         */
+        Dimension: "skills" | "experience" | "education" | "projects" | "responsibilities" | "industry" | "seniority" | "location" | "contract" | "preferences";
         /** DiscoveryRunOut */
         DiscoveryRunOut: {
             /** Boards */
@@ -1618,6 +1681,21 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** EligibilityFlagOut */
+        EligibilityFlagOut: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "work_permit" | "language" | "degree" | "excluded_company";
+            /** Message */
+            message: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "warning" | "info";
         };
         /**
          * EmploymentType
@@ -1765,6 +1843,10 @@ export interface components {
             last_seen_at: string;
             /** Location */
             location: string | null;
+            /** Match Confidence */
+            match_confidence?: number | null;
+            /** Match Score */
+            match_score?: number | null;
             /** Posted At */
             posted_at: string | null;
             remote: components["schemas"]["RemoteMode"];
@@ -1781,6 +1863,25 @@ export interface components {
             decision?: components["schemas"]["Decision"] | null;
             /** Starred */
             starred?: boolean | null;
+        };
+        /** JobRequirementsOut */
+        JobRequirementsOut: {
+            /** Contract */
+            contract: string | null;
+            /** Country */
+            country: string | null;
+            /** Degree Level */
+            degree_level: number | null;
+            /** Degree Mandatory */
+            degree_mandatory: boolean;
+            /** Languages */
+            languages: components["schemas"]["LanguageRequirementOut"][];
+            /** Min Years */
+            min_years: number | null;
+            /** Seniority */
+            seniority: string | null;
+            /** Work Permit Required */
+            work_permit_required: boolean;
         };
         /** JobSummaryOut */
         JobSummaryOut: {
@@ -1809,6 +1910,10 @@ export interface components {
             last_seen_at: string;
             /** Location */
             location: string | null;
+            /** Match Confidence */
+            match_confidence?: number | null;
+            /** Match Score */
+            match_score?: number | null;
             /** Posted At */
             posted_at: string | null;
             remote: components["schemas"]["RemoteMode"];
@@ -1873,6 +1978,15 @@ export interface components {
              */
             updated_at: string;
         };
+        /** LanguageRequirementOut */
+        LanguageRequirementOut: {
+            /** Language */
+            language: string;
+            /** Level */
+            level: string;
+            /** Mandatory */
+            mandatory: boolean;
+        };
         /** LocationPreference */
         LocationPreference: {
             /** Label */
@@ -1889,6 +2003,96 @@ export interface components {
              * Format: password
              */
             password: string;
+        };
+        /** MatchDimensionOut */
+        MatchDimensionOut: {
+            dimension: components["schemas"]["Dimension"];
+            /** Label */
+            label: string;
+            /** Rationale */
+            rationale: string;
+            /** Value */
+            value: number | null;
+            /** Weight */
+            weight: number;
+        };
+        /** MatchOut */
+        MatchOut: {
+            /**
+             * Computed At
+             * Format: date-time
+             */
+            computed_at: string;
+            /** Confidence */
+            confidence: number;
+            /**
+             * Confidence Label
+             * @enum {string}
+             */
+            confidence_label: "high" | "medium" | "low";
+            /** Dimensions */
+            dimensions: components["schemas"]["MatchDimensionOut"][];
+            /** Eligibility */
+            eligibility: components["schemas"]["EligibilityFlagOut"][];
+            /** Explanation */
+            explanation: string;
+            /**
+             * Job Id
+             * Format: uuid
+             */
+            job_id: string;
+            /** Not Counted */
+            not_counted: string[];
+            /** Preset */
+            preset: string;
+            requirements: components["schemas"]["JobRequirementsOut"];
+            /** Score */
+            score: number | null;
+            /** Skills */
+            skills: components["schemas"]["SkillMatchOut"][];
+            /** Strengths */
+            strengths: string[];
+            /** Weaknesses */
+            weaknesses: string[];
+        };
+        /** MatchingConfigIn */
+        MatchingConfigIn: {
+            /**
+             * Preset
+             * @enum {string}
+             */
+            preset: "balanced" | "skills_first" | "preferences_first";
+        };
+        /** MatchingConfigOut */
+        MatchingConfigOut: {
+            /** Config Version */
+            config_version: number;
+            /** Engine Version */
+            engine_version: number;
+            /** Preset */
+            preset: string;
+            /** Presets */
+            presets: components["schemas"]["MatchingPresetOut"][];
+        };
+        /** MatchingPresetOut */
+        MatchingPresetOut: {
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+            /** Weights */
+            weights: {
+                [key: string]: number;
+            };
+        };
+        /** MatchingRefreshOut */
+        MatchingRefreshOut: {
+            /** Queued */
+            queued: boolean;
+            /** Stale */
+            stale: number;
+            /** Total */
+            total: number;
         };
         /** MeDetailOut */
         MeDetailOut: {
@@ -1963,6 +2167,11 @@ export interface components {
         PolicyUpdateIn: {
             mode: components["schemas"]["PolicyMode"];
         };
+        /**
+         * PostingSort
+         * @enum {string}
+         */
+        PostingSort: "recent" | "score";
         /**
          * PostingStatus
          * @enum {string}
@@ -2294,6 +2503,25 @@ export interface components {
             proficiency?: number | null;
             /** Years */
             years?: number | null;
+        };
+        /** SkillMatchOut */
+        SkillMatchOut: {
+            /** Evidence Fact Ids */
+            evidence_fact_ids: string[];
+            /**
+             * Importance
+             * @enum {string}
+             */
+            importance: "required" | "preferred";
+            /** Requirement */
+            requirement: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "matched" | "transferable" | "missing";
+            /** Via */
+            via: string | null;
         };
         /** SkillOut */
         SkillOut: {
@@ -4510,6 +4738,7 @@ export interface operations {
                 include_closed?: boolean;
                 limit?: number;
                 offset?: number;
+                sort?: components["schemas"]["PostingSort"];
             };
             header?: never;
             path?: never;
@@ -4665,6 +4894,110 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_match_api_v1_jobs__job_id__match_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_config_api_v1_matching_config_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchingConfigOut"];
+                };
+            };
+        };
+    };
+    put_config_api_v1_matching_config_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MatchingConfigIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchingConfigOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refresh_api_v1_matching_refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchingRefreshOut"];
                 };
             };
         };

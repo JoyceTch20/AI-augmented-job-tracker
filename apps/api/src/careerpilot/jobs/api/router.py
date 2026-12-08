@@ -8,7 +8,12 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Request, Response, status
 from pydantic import BaseModel, StringConstraints
 
-from careerpilot.jobs.application.records import DiscoveryRunRecord, PostingQuery, RunState
+from careerpilot.jobs.application.records import (
+    DiscoveryRunRecord,
+    PostingQuery,
+    PostingSort,
+    RunState,
+)
 from careerpilot.jobs.application.services import Imported, JobsService
 from careerpilot.jobs.domain.postings import (
     Board,
@@ -84,6 +89,10 @@ class JobSummaryOut(BaseModel):
     first_seen_at: datetime
     last_seen_at: datetime
     sources: list[SightingOut]
+    # Compatibility (0-100) and its confidence (0-1), from matching; null until computed or
+    # when there is not enough to compare. Never a chance of being hired.
+    match_score: int | None = None
+    match_confidence: float | None = None
 
 
 class JobOut(JobSummaryOut):
@@ -184,6 +193,8 @@ def _summary(p: Posting) -> dict[str, Any]:
         "first_seen_at": p.first_seen_at,
         "last_seen_at": p.last_seen_at,
         "sources": [_sighting(s) for s in p.sources],
+        "match_score": p.match_score,
+        "match_confidence": p.match_confidence,
     }
 
 
@@ -242,9 +253,18 @@ async def list_jobs(
     include_closed: bool = False,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
     offset: Annotated[int, Query(ge=0, le=10_000)] = 0,
+    sort: PostingSort = PostingSort.RECENT,
 ) -> list[JobSummaryOut]:
     query = PostingQuery(
-        decision, starred, (q or "").strip() or None, source, remote, include_closed, limit, offset
+        decision,
+        starred,
+        (q or "").strip() or None,
+        source,
+        remote,
+        include_closed,
+        limit,
+        offset,
+        sort,
     )
     postings = await _svc(request).list_postings(user.user_id, query)
     return [JobSummaryOut(**_summary(p)) for p in postings]

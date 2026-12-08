@@ -128,8 +128,19 @@ The app role cannot delete postings (they are closed instead). `due_discovery_us
 limit)` is a security-definer function that returns only the ids of users whose daily search
 is due.
 
-The planned design below (global postings, requirements, matching) is kept for Phase 3, where
-requirement extraction will be cached by description hash rather than shared through rows.
+**Matching, as built in Phase 3** ([ADR-0013](adr/0013-deterministic-matching.md)):
+
+| Table | Key columns |
+|---|---|
+| `job_postings` (added) | match_score (0 to 100, check constraint), match_confidence; index for sorting by score |
+| `match_results` | id, user_id, posting_id (composite FK with user_id, cascade; unique per user and posting), score, confidence, preset, result jsonb, profile_hash, posting_hash, created_at, updated_at |
+| `match_settings` | user_id (PK), preset, updated_at |
+
+Both new tables have RLS; the app role can select, insert and update, not delete. Requirements
+are read from the posting when matching and stored inside `result`, not in their own table.
+
+The planned design below (global postings, requirements, scoring configs) is not built. It is
+kept for reference.
 
 | Table | Scope | Key columns |
 |---|---|---|

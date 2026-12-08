@@ -689,6 +689,22 @@
         "title": "DecisionIn",
         "type": "object"
       },
+      "Dimension": {
+        "enum": [
+          "skills",
+          "experience",
+          "education",
+          "projects",
+          "responsibilities",
+          "industry",
+          "seniority",
+          "location",
+          "contract",
+          "preferences"
+        ],
+        "title": "Dimension",
+        "type": "string"
+      },
       "DiscoveryRunOut": {
         "properties": {
           "boards": {
@@ -950,6 +966,39 @@
           "data"
         ],
         "title": "EducationOut",
+        "type": "object"
+      },
+      "EligibilityFlagOut": {
+        "properties": {
+          "code": {
+            "enum": [
+              "work_permit",
+              "language",
+              "degree",
+              "excluded_company"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "warning",
+              "info"
+            ],
+            "title": "Severity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "severity",
+          "message"
+        ],
+        "title": "EligibilityFlagOut",
         "type": "object"
       },
       "EmploymentType": {
@@ -1344,6 +1393,28 @@
             ],
             "title": "Location"
           },
+          "match_confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Match Confidence"
+          },
+          "match_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Match Score"
+          },
           "posted_at": {
             "anyOf": [
               {
@@ -1426,6 +1497,92 @@
         "title": "JobPatchIn",
         "type": "object"
       },
+      "JobRequirementsOut": {
+        "properties": {
+          "contract": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contract"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "degree_level": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Degree Level"
+          },
+          "degree_mandatory": {
+            "title": "Degree Mandatory",
+            "type": "boolean"
+          },
+          "languages": {
+            "items": {
+              "$ref": "#/components/schemas/LanguageRequirementOut"
+            },
+            "title": "Languages",
+            "type": "array"
+          },
+          "min_years": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Years"
+          },
+          "seniority": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seniority"
+          },
+          "work_permit_required": {
+            "title": "Work Permit Required",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "min_years",
+          "degree_level",
+          "degree_mandatory",
+          "languages",
+          "work_permit_required",
+          "contract",
+          "seniority",
+          "country"
+        ],
+        "title": "JobRequirementsOut",
+        "type": "object"
+      },
       "JobSummaryOut": {
         "properties": {
           "apply_url": {
@@ -1485,6 +1642,28 @@
               }
             ],
             "title": "Location"
+          },
+          "match_confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Match Confidence"
+          },
+          "match_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Match Score"
           },
           "posted_at": {
             "anyOf": [
@@ -1682,6 +1861,29 @@
         "title": "LanguageOut",
         "type": "object"
       },
+      "LanguageRequirementOut": {
+        "properties": {
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "level": {
+            "title": "Level",
+            "type": "string"
+          },
+          "mandatory": {
+            "title": "Mandatory",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "language",
+          "level",
+          "mandatory"
+        ],
+        "title": "LanguageRequirementOut",
+        "type": "object"
+      },
       "LocationPreference": {
         "additionalProperties": false,
         "properties": {
@@ -1731,6 +1933,255 @@
           "password"
         ],
         "title": "LoginIn",
+        "type": "object"
+      },
+      "MatchDimensionOut": {
+        "properties": {
+          "dimension": {
+            "$ref": "#/components/schemas/Dimension"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "rationale": {
+            "title": "Rationale",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "weight": {
+            "title": "Weight",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "dimension",
+          "label",
+          "value",
+          "weight",
+          "rationale"
+        ],
+        "title": "MatchDimensionOut",
+        "type": "object"
+      },
+      "MatchOut": {
+        "properties": {
+          "computed_at": {
+            "format": "date-time",
+            "title": "Computed At",
+            "type": "string"
+          },
+          "confidence": {
+            "title": "Confidence",
+            "type": "number"
+          },
+          "confidence_label": {
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Confidence Label",
+            "type": "string"
+          },
+          "dimensions": {
+            "items": {
+              "$ref": "#/components/schemas/MatchDimensionOut"
+            },
+            "title": "Dimensions",
+            "type": "array"
+          },
+          "eligibility": {
+            "items": {
+              "$ref": "#/components/schemas/EligibilityFlagOut"
+            },
+            "title": "Eligibility",
+            "type": "array"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "job_id": {
+            "format": "uuid",
+            "title": "Job Id",
+            "type": "string"
+          },
+          "not_counted": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Not Counted",
+            "type": "array"
+          },
+          "preset": {
+            "title": "Preset",
+            "type": "string"
+          },
+          "requirements": {
+            "$ref": "#/components/schemas/JobRequirementsOut"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/SkillMatchOut"
+            },
+            "title": "Skills",
+            "type": "array"
+          },
+          "strengths": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Strengths",
+            "type": "array"
+          },
+          "weaknesses": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Weaknesses",
+            "type": "array"
+          }
+        },
+        "required": [
+          "job_id",
+          "score",
+          "confidence",
+          "confidence_label",
+          "preset",
+          "explanation",
+          "dimensions",
+          "skills",
+          "strengths",
+          "weaknesses",
+          "eligibility",
+          "not_counted",
+          "requirements",
+          "computed_at"
+        ],
+        "title": "MatchOut",
+        "type": "object"
+      },
+      "MatchingConfigIn": {
+        "properties": {
+          "preset": {
+            "enum": [
+              "balanced",
+              "skills_first",
+              "preferences_first"
+            ],
+            "title": "Preset",
+            "type": "string"
+          }
+        },
+        "required": [
+          "preset"
+        ],
+        "title": "MatchingConfigIn",
+        "type": "object"
+      },
+      "MatchingConfigOut": {
+        "properties": {
+          "config_version": {
+            "title": "Config Version",
+            "type": "integer"
+          },
+          "engine_version": {
+            "title": "Engine Version",
+            "type": "integer"
+          },
+          "preset": {
+            "title": "Preset",
+            "type": "string"
+          },
+          "presets": {
+            "items": {
+              "$ref": "#/components/schemas/MatchingPresetOut"
+            },
+            "title": "Presets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "preset",
+          "presets",
+          "engine_version",
+          "config_version"
+        ],
+        "title": "MatchingConfigOut",
+        "type": "object"
+      },
+      "MatchingPresetOut": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "weights": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/Dimension"
+            },
+            "title": "Weights",
+            "type": "object"
+          }
+        },
+        "required": [
+          "name",
+          "label",
+          "weights"
+        ],
+        "title": "MatchingPresetOut",
+        "type": "object"
+      },
+      "MatchingRefreshOut": {
+        "properties": {
+          "queued": {
+            "title": "Queued",
+            "type": "boolean"
+          },
+          "stale": {
+            "title": "Stale",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "stale",
+          "total",
+          "queued"
+        ],
+        "title": "MatchingRefreshOut",
         "type": "object"
       },
       "MeDetailOut": {
@@ -1941,6 +2392,14 @@
         ],
         "title": "PolicyUpdateIn",
         "type": "object"
+      },
+      "PostingSort": {
+        "enum": [
+          "recent",
+          "score"
+        ],
+        "title": "PostingSort",
+        "type": "string"
       },
       "PostingStatus": {
         "enum": [
@@ -2850,6 +3309,59 @@
           "name"
         ],
         "title": "SkillFields",
+        "type": "object"
+      },
+      "SkillMatchOut": {
+        "properties": {
+          "evidence_fact_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Evidence Fact Ids",
+            "type": "array"
+          },
+          "importance": {
+            "enum": [
+              "required",
+              "preferred"
+            ],
+            "title": "Importance",
+            "type": "string"
+          },
+          "requirement": {
+            "title": "Requirement",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "matched",
+              "transferable",
+              "missing"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "via": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Via"
+          }
+        },
+        "required": [
+          "requirement",
+          "importance",
+          "status",
+          "via",
+          "evidence_fact_ids"
+        ],
+        "title": "SkillMatchOut",
         "type": "object"
       },
       "SkillOut": {
@@ -6199,6 +6711,15 @@
               "title": "Offset",
               "type": "integer"
             }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/PostingSort",
+              "default": "recent"
+            }
           }
         ],
         "responses": {
@@ -6406,6 +6927,132 @@
         "summary": "Update Job",
         "tags": [
           "jobs"
+        ]
+      }
+    },
+    "/api/v1/jobs/{job_id}/match": {
+      "get": {
+        "description": "The job's compatibility breakdown, recomputed first if the profile or job changed.",
+        "operationId": "get_match_api_v1_jobs__job_id__match_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Match",
+        "tags": [
+          "matching"
+        ]
+      }
+    },
+    "/api/v1/matching/config": {
+      "get": {
+        "operationId": "get_config_api_v1_matching_config_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchingConfigOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Config",
+        "tags": [
+          "matching"
+        ]
+      },
+      "put": {
+        "operationId": "put_config_api_v1_matching_config_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MatchingConfigIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchingConfigOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Config",
+        "tags": [
+          "matching"
+        ]
+      }
+    },
+    "/api/v1/matching/refresh": {
+      "post": {
+        "description": "Queue a refresh of out-of-date scores (no-op when everything is current).",
+        "operationId": "refresh_api_v1_matching_refresh_post",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchingRefreshOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Refresh",
+        "tags": [
+          "matching"
         ]
       }
     },

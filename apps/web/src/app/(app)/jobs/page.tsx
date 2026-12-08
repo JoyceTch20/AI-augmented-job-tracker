@@ -6,9 +6,11 @@ import { useState } from "react";
 import { BoardsPanel } from "@/components/jobs/boards-panel";
 import { ImportPanel } from "@/components/jobs/import-panel";
 import { JobFeed } from "@/components/jobs/job-feed";
+import { useRefreshScoresOnMount } from "@/lib/api/matching";
 
 export default function JobsPage() {
   const [selected, setSelected] = useState<string | null>(null);
+  useRefreshScoresOnMount();
   return (
     <div className="space-y-6">
       <div className="space-y-1">
@@ -18,7 +20,8 @@ export default function JobsPage() {
           <Link href="/profile#preferences" className="text-brand-700 underline">
             your preferences
           </Link>{" "}
-          to filter what is kept.
+          to filter what is kept. Each job gets a compatibility score from the facts you entered or confirmed; it
+          compares the job with your profile and is not a chance of being hired.
         </p>
       </div>
       <BoardsPanel />

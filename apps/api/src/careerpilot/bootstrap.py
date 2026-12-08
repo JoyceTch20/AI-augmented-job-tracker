@@ -50,6 +50,13 @@ from careerpilot.jobs.infrastructure.repositories import SqlDueUsers, SqlJobRepo
 from careerpilot.jobs.infrastructure.sources import AtsReader, UrlReader
 from careerpilot.knowledge.application.services import KnowledgeService
 from careerpilot.knowledge.infrastructure.repositories import SQL_KNOWLEDGE_REPOS
+from careerpilot.matching.application.services import MatchingService, MatchRepos
+from careerpilot.matching.infrastructure.queue import (
+    MATCHING_SERVICE_KEY,
+    ProcrastinateMatchQueue,
+    register_matching_tasks,
+)
+from careerpilot.matching.infrastructure.repositories import SqlMatchRepository
 from careerpilot.orchestration.application.services import WorkflowService
 from careerpilot.orchestration.infrastructure.engine import LangGraphEngine
 from careerpilot.orchestration.infrastructure.queue import (
@@ -79,6 +86,7 @@ class Container:
     documents: DocumentService
     extraction: ExtractionService
     jobs: JobsService
+    matching: MatchingService
     workflows: WorkflowService
     queue_app: procrastinate.App
     checkpoint_pool: AsyncConnectionPool[AsyncConnection[DictRow]]
@@ -107,6 +115,7 @@ class Container:
                 DOCUMENT_SERVICE_KEY: self.documents,
                 EXTRACTION_SERVICE_KEY: self.extraction,
                 JOBS_SERVICE_KEY: self.jobs,
+                MATCHING_SERVICE_KEY: self.matching,
             },
             **options,  # type: ignore[arg-type]
         )
@@ -194,6 +203,7 @@ def build_container(
     register_document_tasks(queue_app)
     register_extraction_tasks(queue_app)
     register_job_tasks(queue_app)
+    register_matching_tasks(queue_app)
     checkpoint_pool: AsyncConnectionPool[AsyncConnection[DictRow]] = AsyncConnectionPool(
         libpq_url(settings.database_url),
         open=False,
@@ -259,6 +269,18 @@ def build_container(
         queue=ProcrastinateQueue(queue_app),
         due=SqlDueUsers(db),
     )
+    matching = MatchingService(
+        tx=db.transaction,
+        repos=MatchRepos(
+            matches=lambda tx: SqlMatchRepository(_session(tx)),
+            events=lambda tx: SqlActivityFeed(_session(tx)),
+        ),
+        knowledge=knowledge,
+        jobs=jobs,
+        queue=ProcrastinateMatchQueue(queue_app),
+    )
+    # New or changed postings get their scores in the background (jobs knows only a hook).
+    jobs.on_postings_changed = matching.on_postings_changed
     return Container(
         settings=settings,
         db=db,
@@ -268,6 +290,7 @@ def build_container(
         documents=documents,
         extraction=extraction,
         jobs=jobs,
+        matching=matching,
         workflows=workflows,
         queue_app=queue_app,
         checkpoint_pool=checkpoint_pool,

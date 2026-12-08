@@ -94,8 +94,14 @@ As built in Phase 2 ([ADR-0012](adr/0012-job-discovery.md)):
 | POST | `/discovery/runs` | 202: search the followed boards now. 409 `NO_BOARDS`; 429 `DISCOVERY_COOLDOWN` (10 minutes) |
 | GET | `/discovery/runs?limit=` | recent runs with counts and per-board errors |
 
-A run's progress arrives as `discovery.status` events. Matching (`/jobs/{id}/match`,
-`/matching/config`) comes in Phase 3.
+A run's progress arrives as `discovery.status` events.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/jobs?…&sort=score\|recent` | `score` (default in the web app) orders by compatibility, unscored last; each job carries `match_score` and `match_confidence` |
+| GET | `/jobs/{id}/match` | the breakdown: score (null without skills, experience or education), confidence, dimensions with rationale, skills (matched, transferable, missing, with evidence fact ids), eligibility flags, requirements read, explanation. Recomputed when stale |
+| POST | `/matching/refresh` | 202 `{queued, stale, total}`: rescore out-of-date jobs in the background; `matching.status` event when done |
+| GET · PUT | `/matching/config` `{preset}` | the weighting preset (`balanced`, `skills_first`, `preferences_first`) and each preset's weights. 422 `PRESET_UNKNOWN` |
 
 ### Applications & document generation
 | Method | Path | Purpose |
