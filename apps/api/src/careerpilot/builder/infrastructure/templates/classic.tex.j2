@@ -1,0 +1,19 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1.7cm]{geometry}
+\usepackage{fontspec}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\newcommand{\namefont}{\LARGE\bfseries}
+\newcommand{\headlinefont}{\large\itshape}
+\newcommand{\cvsection}[1]{\par\vspace{9pt}{\large\scshape #1}\par\vspace{1pt}\hrule\vspace{5pt}}
+\newcommand{\cventry}[3]{\par\textbf{#1}\hfill{\small #3}\par{\itshape #2}\par\vspace{2pt}}
+\newcommand{\cvline}[2]{\par\textbf{#1:} #2\par\vspace{2pt}}
+\newenvironment{cvitems}{\begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=1pt]}{\end{itemize}\vspace{3pt}}
+\begin{document}
+\begin{center}
+\BLOCK{ include "_header.tex.j2" }
+\end{center}
+\BLOCK{ include "_cv_body.tex.j2" }
+\end{document}

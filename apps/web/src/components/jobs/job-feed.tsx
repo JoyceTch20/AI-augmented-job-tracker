@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge, Card } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/input";
+import { PreparePanel } from "@/components/applications/prepare-panel";
 import { MatchPanel } from "@/components/jobs/match-panel";
 import { describeError } from "@/lib/api/client";
 import {
@@ -281,6 +282,7 @@ function JobDetail({ id }: { id: string }) {
   return (
     <div className="space-y-3 border-t border-slate-100 pt-3">
       <MatchPanel jobId={id} />
+      <PreparePanel jobId={id} />
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
         <span>First seen {new Date(job.data.first_seen_at).toLocaleDateString()}</span>
         {job.data.posted_at && <span>Posted {new Date(job.data.posted_at).toLocaleDateString()}</span>}

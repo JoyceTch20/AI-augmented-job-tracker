@@ -56,6 +56,210 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/application-drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Drafts
+         * @description Your drafts, most recently changed first (discarded ones are left out).
+         */
+        get: operations["list_drafts_api_v1_application_drafts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/application-drafts/{draft_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Draft
+         * @description The draft with its latest CV and letter, their checks and their render status.
+         */
+        get: operations["get_draft_api_v1_application_drafts__draft_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/application-drafts/{draft_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve
+         * @description Approve the CV and letter you are looking at. 409 VERSION_CHANGED when either changed
+         *     since, HAS_ERRORS, NOT_RENDERED, or WARNINGS_NOT_ACKNOWLEDGED.
+         */
+        post: operations["approve_api_v1_application_drafts__draft_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/application-drafts/{draft_id}/cv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Edit Cv
+         * @description Save your changes as a new version (checked now, compiled in the background).
+         */
+        put: operations["edit_cv_api_v1_application_drafts__draft_id__cv_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/application-drafts/{draft_id}/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Discard */
+        post: operations["discard_api_v1_application_drafts__draft_id__discard_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/application-drafts/{draft_id}/letter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Edit Letter */
+        put: operations["edit_letter_api_v1_application_drafts__draft_id__letter_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/application-drafts/{draft_id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reopen */
+        post: operations["reopen_api_v1_application_drafts__draft_id__reopen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/application-drafts/{draft_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry */
+        post: operations["retry_api_v1_application_drafts__draft_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/application-drafts/{draft_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Versions */
+        get: operations["list_versions_api_v1_application_drafts__draft_id__versions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/application-drafts/{draft_id}/versions/{version_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Version */
+        get: operations["get_version_api_v1_application_drafts__draft_id__versions__version_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/application-drafts/{draft_id}/versions/{version_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Pdf
+         * @description The compiled PDF. Shown inline for the preview (we generated it from our own templates);
+         *     `download=true` saves it instead.
+         */
+        get: operations["get_pdf_api_v1_application_drafts__draft_id__versions__version_id__pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/approvals": {
         parameters: {
             query?: never;
@@ -224,6 +428,23 @@ export interface paths {
          * @description Redirect to the provider. A browser navigation, not an API call.
          */
         get: operations["start_external_api_v1_auth__provider__start_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cv-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Templates */
+        get: operations["list_templates_api_v1_cv_templates_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -955,6 +1176,27 @@ export interface paths {
         patch: operations["update_job_api_v1_jobs__job_id__patch"];
         trace?: never;
     };
+    "/api/v1/jobs/{job_id}/application-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Draft
+         * @description Build a CV and letter for this job from your confirmed facts (in the background).
+         *     409 DRAFT_EXISTS when the job already has one, unless `replace` is set.
+         */
+        post: operations["start_draft_api_v1_jobs__job_id__application_draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jobs/{job_id}/match": {
         parameters: {
             query?: never;
@@ -1560,6 +1802,226 @@ export interface components {
          * @enum {string}
          */
         ContractType: "cdi" | "cdd" | "freelance" | "internship" | "apprenticeship" | "interim";
+        /** CvCertification */
+        CvCertification: {
+            /**
+             * Fact Id
+             * Format: uuid
+             */
+            fact_id: string;
+            /** Issued Ym */
+            issued_ym?: string | null;
+            /** Issuer */
+            issuer?: string | null;
+            /** Name */
+            name: string;
+        };
+        /** CvContent */
+        CvContent: {
+            /**
+             * Certifications
+             * @default []
+             */
+            certifications: components["schemas"]["CvCertification"][];
+            /**
+             * Education
+             * @default []
+             */
+            education: components["schemas"]["CvEducation"][];
+            /**
+             * Experiences
+             * @default []
+             */
+            experiences: components["schemas"]["CvExperience"][];
+            identity: components["schemas"]["CvIdentity"];
+            /**
+             * Language
+             * @default en
+             * @enum {string}
+             */
+            language: "en" | "fr";
+            /**
+             * Languages
+             * @default []
+             */
+            languages: components["schemas"]["CvLanguage"][];
+            /**
+             * Max Pages
+             * @default 1
+             * @enum {integer}
+             */
+            max_pages: 1 | 2;
+            /**
+             * Projects
+             * @default []
+             */
+            projects: components["schemas"]["CvProject"][];
+            /**
+             * Schema Version
+             * @default 1
+             * @constant
+             */
+            schema_version: 1;
+            /**
+             * Skills
+             * @default []
+             */
+            skills: components["schemas"]["CvSkillGroup"][];
+            summary?: components["schemas"]["Line"] | null;
+            /** @default classic */
+            template: components["schemas"]["Template"];
+        };
+        /** CvEditIn */
+        CvEditIn: {
+            content: components["schemas"]["CvContent"];
+        };
+        /** CvEducation */
+        CvEducation: {
+            /** Degree */
+            degree?: string | null;
+            /** End Ym */
+            end_ym?: string | null;
+            /**
+             * Fact Id
+             * Format: uuid
+             */
+            fact_id: string;
+            /** Field */
+            field?: string | null;
+            /** Grade */
+            grade?: string | null;
+            /** Institution */
+            institution: string;
+            /** Start Ym */
+            start_ym?: string | null;
+        };
+        /** CvExperience */
+        CvExperience: {
+            /**
+             * Bullets
+             * @default []
+             */
+            bullets: components["schemas"]["Line"][];
+            /** Company */
+            company: string;
+            /** End Ym */
+            end_ym?: string | null;
+            /**
+             * Fact Id
+             * Format: uuid
+             */
+            fact_id: string;
+            /** Location */
+            location?: string | null;
+            /** Start Ym */
+            start_ym?: string | null;
+            /** Title */
+            title: string;
+        };
+        /** CvIdentity */
+        CvIdentity: {
+            /** Email */
+            email?: string | null;
+            /** Headline */
+            headline?: string | null;
+            /**
+             * Links
+             * @default []
+             */
+            links: string[];
+            /** Location */
+            location?: string | null;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone?: string | null;
+        };
+        /** CvLanguage */
+        CvLanguage: {
+            /**
+             * Fact Id
+             * Format: uuid
+             */
+            fact_id: string;
+            /** Language */
+            language: string;
+            /** Level */
+            level?: string | null;
+        };
+        /** CvProject */
+        CvProject: {
+            /**
+             * Bullets
+             * @default []
+             */
+            bullets: components["schemas"]["Line"][];
+            /**
+             * Fact Id
+             * Format: uuid
+             */
+            fact_id: string;
+            /** Name */
+            name: string;
+            /** Url */
+            url?: string | null;
+        };
+        /** CvSkill */
+        CvSkill: {
+            /**
+             * Fact Id
+             * Format: uuid
+             */
+            fact_id: string;
+            /** Name */
+            name: string;
+        };
+        /** CvSkillGroup */
+        CvSkillGroup: {
+            /** Label */
+            label: string;
+            /** Skills */
+            skills: components["schemas"]["CvSkill"][];
+        };
+        /** CvTemplateOut */
+        CvTemplateOut: {
+            /** Label */
+            label: string;
+            name: components["schemas"]["Template"];
+        };
+        /** CvVersionOut */
+        CvVersionOut: {
+            content: components["schemas"]["CvContent"];
+            /** Content Sha256 */
+            content_sha256: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Edited */
+            edited: boolean;
+            /** Errors */
+            errors: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Issues */
+            issues: components["schemas"]["DraftIssueOut"][];
+            kind: components["schemas"]["DocKind"];
+            /** Number */
+            number: number;
+            /** Pdf Pages */
+            pdf_pages: number | null;
+            /** Render Error */
+            render_error: string | null;
+            render_status: components["schemas"]["RenderStatus"];
+            /** Rendered At */
+            rendered_at: string | null;
+            /** Warnings */
+            warnings: number;
+        };
         /**
          * Decision
          * @description What the user did with a posting.
@@ -1614,6 +2076,11 @@ export interface components {
             updated: number;
         };
         /**
+         * DocKind
+         * @enum {string}
+         */
+        DocKind: "cv" | "letter";
+        /**
          * DocumentKind
          * @enum {string}
          */
@@ -1641,6 +2108,178 @@ export interface components {
             updated_at: string;
             /** Versions */
             versions: components["schemas"]["VersionOut"][];
+        };
+        /** DraftApproveIn */
+        DraftApproveIn: {
+            /**
+             * Acknowledge Warnings
+             * @default false
+             */
+            acknowledge_warnings: boolean;
+            /** Cv Sha256 */
+            cv_sha256: string;
+            /** Letter Sha256 */
+            letter_sha256: string;
+        };
+        /** DraftDetailOut */
+        DraftDetailOut: {
+            /** Approved At */
+            approved_at: string | null;
+            /** Approved Cv Version Id */
+            approved_cv_version_id: string | null;
+            /** Approved Letter Version Id */
+            approved_letter_version_id: string | null;
+            /** Company */
+            company: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            cv: components["schemas"]["CvVersionOut"] | null;
+            /** Error */
+            error: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Job Id
+             * Format: uuid
+             */
+            job_id: string;
+            /** Job Title */
+            job_title: string;
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "en" | "fr";
+            letter: components["schemas"]["LetterVersionOut"] | null;
+            /** Max Pages */
+            max_pages: number;
+            /** Run Id */
+            run_id: string | null;
+            status: components["schemas"]["DraftStatus"];
+            template: components["schemas"]["Template"];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** DraftIssueOut */
+        DraftIssueOut: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+            /** Path */
+            path: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "error" | "warning";
+        };
+        /** DraftOut */
+        DraftOut: {
+            /** Approved At */
+            approved_at: string | null;
+            /** Approved Cv Version Id */
+            approved_cv_version_id: string | null;
+            /** Approved Letter Version Id */
+            approved_letter_version_id: string | null;
+            /** Company */
+            company: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Error */
+            error: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Job Id
+             * Format: uuid
+             */
+            job_id: string;
+            /** Job Title */
+            job_title: string;
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "en" | "fr";
+            /** Max Pages */
+            max_pages: number;
+            /** Run Id */
+            run_id: string | null;
+            status: components["schemas"]["DraftStatus"];
+            template: components["schemas"]["Template"];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** DraftStartIn */
+        DraftStartIn: {
+            /**
+             * Language
+             * @default en
+             * @enum {string}
+             */
+            language: "en" | "fr";
+            /**
+             * Max Pages
+             * @default 1
+             * @enum {integer}
+             */
+            max_pages: 1 | 2;
+            /**
+             * Replace
+             * @default false
+             */
+            replace: boolean;
+            /** @default classic */
+            template: components["schemas"]["Template"];
+        };
+        /**
+         * DraftStatus
+         * @enum {string}
+         */
+        DraftStatus: "building" | "review" | "approved" | "failed" | "discarded";
+        /** DraftVersionSummaryOut */
+        DraftVersionSummaryOut: {
+            /** Content Sha256 */
+            content_sha256: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Edited */
+            edited: boolean;
+            /** Errors */
+            errors: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["DocKind"];
+            /** Number */
+            number: number;
+            render_status: components["schemas"]["RenderStatus"];
+            /** Warnings */
+            warnings: number;
         };
         /** EducationFields */
         EducationFields: {
@@ -1702,6 +2341,11 @@ export interface components {
          * @enum {string}
          */
         EmploymentType: "full_time" | "part_time" | "contract" | "freelance" | "internship" | "apprenticeship" | "other";
+        /**
+         * EvidenceKind
+         * @enum {string}
+         */
+        EvidenceKind: "fact" | "profile" | "posting";
         /** ExperienceFields */
         ExperienceFields: {
             /** Company */
@@ -1987,6 +2631,96 @@ export interface components {
             /** Mandatory */
             mandatory: boolean;
         };
+        /** LetterContent */
+        LetterContent: {
+            closing: components["schemas"]["Line"];
+            /** Company */
+            company: string;
+            /** Date */
+            date: string;
+            greeting: components["schemas"]["Line"];
+            /** Job Title */
+            job_title: string;
+            /**
+             * Language
+             * @default en
+             * @enum {string}
+             */
+            language: "en" | "fr";
+            /** Paragraphs */
+            paragraphs: components["schemas"]["Line"][][];
+            /**
+             * Schema Version
+             * @default 1
+             * @constant
+             */
+            schema_version: 1;
+            sender: components["schemas"]["CvIdentity"];
+            /** Signature */
+            signature: string;
+        };
+        /** LetterEditIn */
+        LetterEditIn: {
+            content: components["schemas"]["LetterContent"];
+        };
+        /** LetterVersionOut */
+        LetterVersionOut: {
+            content: components["schemas"]["LetterContent"];
+            /** Content Sha256 */
+            content_sha256: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Edited */
+            edited: boolean;
+            /** Errors */
+            errors: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Issues */
+            issues: components["schemas"]["DraftIssueOut"][];
+            kind: components["schemas"]["DocKind"];
+            /** Number */
+            number: number;
+            /** Pdf Pages */
+            pdf_pages: number | null;
+            /** Render Error */
+            render_error: string | null;
+            render_status: components["schemas"]["RenderStatus"];
+            /** Rendered At */
+            rendered_at: string | null;
+            /** Warnings */
+            warnings: number;
+        };
+        /** Line */
+        Line: {
+            /** @default claim */
+            kind: components["schemas"]["LineKind"];
+            /** @default generated */
+            origin: components["schemas"]["LineOrigin"];
+            /**
+             * Sources
+             * @default []
+             */
+            sources: components["schemas"]["SourceRef"][];
+            /** Text */
+            text: string;
+        };
+        /**
+         * LineKind
+         * @enum {string}
+         */
+        LineKind: "claim" | "courtesy";
+        /**
+         * LineOrigin
+         * @enum {string}
+         */
+        LineOrigin: "generated" | "edited";
         /** LocationPreference */
         LocationPreference: {
             /** Label */
@@ -2358,6 +3092,11 @@ export interface components {
          * @enum {string}
          */
         RemotePolicy: "onsite" | "hybrid" | "remote" | "any";
+        /**
+         * RenderStatus
+         * @enum {string}
+         */
+        RenderStatus: "pending" | "ready" | "failed";
         /** RevisionOut */
         RevisionOut: {
             /** Actor */
@@ -2563,6 +3302,12 @@ export interface components {
             /** Tos Reviewed At */
             tos_reviewed_at: string;
         };
+        /** SourceRef */
+        SourceRef: {
+            kind: components["schemas"]["EvidenceKind"];
+            /** Ref */
+            ref: string;
+        };
         /** StartRunIn */
         StartRunIn: {
             /** Input */
@@ -2638,6 +3383,11 @@ export interface components {
          * @enum {string}
          */
         SuggestionStatus: "pending" | "accepted" | "rejected";
+        /**
+         * Template
+         * @enum {string}
+         */
+        Template: "classic" | "modern" | "compact";
         /** TextOut */
         TextOut: {
             /** Text */
@@ -2802,6 +3552,365 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AiStatusOut"];
+                };
+            };
+        };
+    };
+    list_drafts_api_v1_application_drafts_get: {
+        parameters: {
+            query?: {
+                job_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_draft_api_v1_application_drafts__draft_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_api_v1_application_drafts__draft_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftApproveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_cv_api_v1_application_drafts__draft_id__cv_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CvEditIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CvVersionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discard_api_v1_application_drafts__draft_id__discard_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_letter_api_v1_application_drafts__draft_id__letter_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LetterEditIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LetterVersionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reopen_api_v1_application_drafts__draft_id__reopen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_api_v1_application_drafts__draft_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_versions_api_v1_application_drafts__draft_id__versions_get: {
+        parameters: {
+            query: {
+                kind: components["schemas"]["DocKind"];
+            };
+            header?: never;
+            path: {
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftVersionSummaryOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_version_api_v1_application_drafts__draft_id__versions__version_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+                version_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CvVersionOut"] | components["schemas"]["LetterVersionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_pdf_api_v1_application_drafts__draft_id__versions__version_id__pdf_get: {
+        parameters: {
+            query?: {
+                download?: boolean;
+            };
+            header?: never;
+            path: {
+                draft_id: string;
+                version_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -3100,6 +4209,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_templates_api_v1_cv_templates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CvTemplateOut"][];
                 };
             };
         };
@@ -4885,6 +6014,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_draft_api_v1_jobs__job_id__application_draft_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftStartIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftDetailOut"];
                 };
             };
             /** @description Validation Error */

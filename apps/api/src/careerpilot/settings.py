@@ -48,6 +48,12 @@ class Settings(BaseSettings):
     clamav_host: str | None = None
     clamav_port: int = Field(default=3310, ge=1, le=65535)
 
+    # CV and letter PDFs (ADR-0004). Tectonic runs in untrusted mode; in production the
+    # package bundle is baked into the image and `only_cached` keeps it off the network.
+    tectonic_bin: str = "tectonic"
+    tectonic_only_cached: bool = False
+    tectonic_timeout_seconds: float = Field(default=90.0, gt=0)
+
     # AI features (Anthropic API). Off when no key is set; never commit the key.
     anthropic_api_key: SecretStr | None = None
     llm_model: str = "claude-opus-5-5"

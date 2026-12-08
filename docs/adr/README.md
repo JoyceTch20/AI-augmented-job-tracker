@@ -17,3 +17,4 @@ Format: Context · Decision · Alternatives · Consequences. Status: Proposed �
 | [0011](0011-ai-cv-extraction.md) | Reading CVs with Claude: consent, grounded quotes, suggestions only, per-user budget | Accepted |
 | [0012](0012-job-discovery.md) | Job discovery: per-user postings, ATS board APIs, safe page reading, daily runs | Accepted |
 | [0013](0013-deterministic-matching.md) | Deterministic, explainable matching from confirmed facts | Accepted |
+| [0014](0014-deterministic-application-builder.md) | Application builder: selection, not writing; a truth gate; review before approval | Accepted |

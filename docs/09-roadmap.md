@@ -70,6 +70,15 @@ embeddings; the golden set of 20 pairs passes.
 **Exit:** golden set of 20 (profile, job) pairs with expected score bands and skill classifications passes.
 
 ## Phase 4: Application builder (FR-04, FR-08 partial)
+**As built** ([ADR-0014](adr/0014-deterministic-application-builder.md), [report](phases/phase-4-report.md)):
+- No LLM: the CV is selected and the letter filled from templates.
+- A deterministic truth gate instead of an LLM judge.
+- Tectonic runs in untrusted mode inside the worker; a separate sandbox service is deferred to
+  Phase 9.
+- The review UI is an Applications page, not a tab of an application (applications come in
+  Phase 5).
+- The golden set (117 cases, including the Kubernetes trap and 22 attacks) gives zero errors
+  on generated output.
 - `CvContent`/`LetterContent` models, 3 Jinja-LaTeX templates, escape filter (fuzz-tested).
 - `prepare_application` LangGraph workflow with review interrupt.
 - Quality gates `validate_cv`, `validate_letter` (deterministic + LLM judge).

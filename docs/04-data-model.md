@@ -165,6 +165,16 @@ kept for reference.
 | `cv_templates` | id, user_id (nullable = system), name, engine (`jinja-latex`), source_storage_key, schema_version, preview_doc_id, status |
 | `generated_documents` | id, user_id, application_id, kind (`cv`/`letter`/`answers`), version_no, content jsonb (`CvContent` / `LetterContent`), template_id, language, pdf_document_version_id, validation_report jsonb, pdf_checks jsonb, status (`draft`/`validated`/`approved`/`superseded`), parent_version_id |
 
+**As built in Phase 4** (migration `0010`, [ADR-0014](adr/0014-deterministic-application-builder.md)): instead of `generated_documents` and `cv_templates`:
+
+| Table | Key columns |
+|---|---|
+| `application_drafts` | id, user_id, posting_id (composite FK to the user's own posting), language, template, max_pages, status (`building`/`review`/`approved`/`failed`/`discarded`), run_id, error, approved_cv_version_id, approved_letter_version_id, approved_at. One live draft per posting (partial unique index). An approved draft must name both versions (check). |
+| `draft_versions` | id, user_id, draft_id (composite FK), kind (`cv`/`letter`), number, edited, content jsonb, content_sha256, validation jsonb, render_status (`pending`/`ready`/`failed`), pdf_key, pdf_sha256, pdf_pages, pdf_checks jsonb, render_error, rendered_at. Unique (draft_id, kind, number). |
+
+Both have RLS and no delete for the app role. Templates are code (classic, modern, compact).
+`applications` and its state machine come in Phase 5.
+
 ### Contacts & outreach (P2)
 | Table | Key columns |
 |---|---|

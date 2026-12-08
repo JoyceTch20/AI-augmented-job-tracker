@@ -1,0 +1,19 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=1.5cm]{geometry}
+\usepackage{fontspec}
+\setmainfont{texgyreheros}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\usepackage{enumitem}
+\usepackage{xcolor}
+\definecolor{accent}{RGB}{37,99,235}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\newcommand{\namefont}{\Huge\bfseries\color{accent}}
+\newcommand{\headlinefont}{\large}
+\newcommand{\cvsection}[1]{\par\vspace{10pt}{\color{accent}\large\bfseries #1}\par\vspace{2pt}{\color{accent}\rule{\linewidth}{0.8pt}}\par\vspace{4pt}}
+\newcommand{\cventry}[3]{\par\textbf{#1}\hfill{\small\color{gray} #3}\par{#2}\par\vspace{2pt}}
+\newcommand{\cvline}[2]{\par{\color{accent}\bfseries #1}\quad #2\par\vspace{3pt}}
+\newenvironment{cvitems}{\begin{itemize}[leftmargin=1.1em,itemsep=1pt,topsep=1pt,label={\color{accent}\textbullet}]}{\end{itemize}\vspace{3pt}}
+\begin{document}
+\BLOCK{ include "_header.tex.j2" }
+\BLOCK{ include "_cv_body.tex.j2" }
+\end{document}

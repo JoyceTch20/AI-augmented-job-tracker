@@ -35,6 +35,19 @@ flowchart LR
 | `/profile` | Edit all facts; provenance badges (User · From CV · AI-inferred · Validated); history per fact | `FactTable`, `ProvenanceBadge`, `HistoryDrawer` |
 | `/settings/*` | Preferences, matching preset, integrations (connect/disconnect/status), permission matrix, discovery schedule, budget, usage, privacy (export/delete/audit trail) | `PermissionMatrix`, `IntegrationCard` |
 
+**As built in Phase 4:**
+- "Prepare application" sits in the job detail of `/jobs`: language, CV style and length.
+- `/applications` lists the drafts.
+- `/applications/[id]` has CV and Cover letter tabs. Each shows:
+  - lines you can edit, reorder and remove, with source chips ("Your background", "Your
+    profile", "Standard wording", "Your wording");
+  - issues on the line they concern, hidden while an edit is unsaved;
+  - a PDF preview through a `blob:` URL, and a download link;
+  - history with a text diff.
+- The approval bar echoes the content hashes and asks you to acknowledge warnings.
+- An approved draft is read-only until "Edit again".
+- The Kanban and the Package tab come in Phase 5.
+
 ## 3. UX rules
 - **Action Inbox pattern:** everything waiting on the user is in one place (approvals, fact reviews, manual actions), with a count badge in the sidebar.
 - **Provenance is always visible** on facts and contacts. AI-inferred content is visually distinct and never pre-checked.

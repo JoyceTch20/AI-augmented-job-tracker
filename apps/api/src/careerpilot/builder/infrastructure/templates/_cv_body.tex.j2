@@ -1,0 +1,52 @@
+\#{ Shared CV body. Every \VAR is escaped by the environment (finalize=escape). }
+\BLOCK{ if cv.summary }
+\cvsection{\VAR{t.profile}}
+\VAR{cv.summary.text}
+\BLOCK{ endif }
+\BLOCK{ if cv.experiences }
+\cvsection{\VAR{t.experience}}
+\BLOCK{ for e in cv.experiences }
+\cventry{\VAR{e.title}}{\VAR{e.company}\BLOCK{ if e.location } · \VAR{e.location}\BLOCK{ endif }}{\VAR{period(e.start_ym, e.end_ym)}}
+\BLOCK{ if e.bullets }
+\begin{cvitems}
+\BLOCK{ for b in e.bullets }
+\item \VAR{b.text}
+\BLOCK{ endfor }
+\end{cvitems}
+\BLOCK{ endif }
+\BLOCK{ endfor }
+\BLOCK{ endif }
+\BLOCK{ if cv.education }
+\cvsection{\VAR{t.education}}
+\BLOCK{ for e in cv.education }
+\cventry{\VAR{degree(e)}}{\VAR{e.institution}\BLOCK{ if e.grade } · \VAR{e.grade}\BLOCK{ endif }}{\VAR{period(e.start_ym, e.end_ym, False)}}
+\BLOCK{ endfor }
+\BLOCK{ endif }
+\BLOCK{ if cv.projects }
+\cvsection{\VAR{t.projects}}
+\BLOCK{ for p in cv.projects }
+\cventry{\VAR{p.name}}{\VAR{p.url or ''}}{}
+\BLOCK{ if p.bullets }
+\begin{cvitems}
+\BLOCK{ for b in p.bullets }
+\item \VAR{b.text}
+\BLOCK{ endfor }
+\end{cvitems}
+\BLOCK{ endif }
+\BLOCK{ endfor }
+\BLOCK{ endif }
+\BLOCK{ if cv.skills }
+\cvsection{\VAR{t.skills}}
+\BLOCK{ for g in cv.skills }
+\cvline{\VAR{g.label}}{\VAR{g.skills | map(attribute='name') | join(', ')}}
+\BLOCK{ endfor }
+\BLOCK{ endif }
+\BLOCK{ if cv.languages or cv.certifications }
+\cvsection{\VAR{t.more}}
+\BLOCK{ if cv.languages }
+\cvline{\VAR{t.languages}}{\VAR{languages(cv.languages)}}
+\BLOCK{ endif }
+\BLOCK{ for c in cv.certifications }
+\cvline{\VAR{c.name}}{\VAR{c.issuer or ''}\BLOCK{ if c.issued_ym } (\VAR{month(c.issued_ym)})\BLOCK{ endif }}
+\BLOCK{ endfor }
+\BLOCK{ endif }

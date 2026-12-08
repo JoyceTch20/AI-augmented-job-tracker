@@ -119,6 +119,21 @@ A run's progress arrives as `discovery.status` events.
 | GET | `/applications/stats?from=&to=` | funnel, response rates |
 | GET | `/templates` · POST `/templates/convert` (P2) | CV templates |
 
+**As built in Phase 4** ([ADR-0014](adr/0014-deterministic-application-builder.md)):
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/cv-templates` | the three CV styles |
+| POST | `/jobs/{job_id}/application-draft` `{language, template, max_pages, replace}` | start `prepare_application` (202). `DRAFT_EXISTS` unless `replace`; `DRAFT_BUILDING` while one is being built |
+| GET | `/application-drafts?job_id=` · `/application-drafts/{id}` | list · detail with the latest CV and letter versions, their issues and render state |
+| GET | `/application-drafts/{id}/versions?kind=` · `/versions/{vid}` | history · one version's content |
+| GET | `/application-drafts/{id}/versions/{vid}/pdf?download=` | the PDF (inline by default), after its hash is checked (`PDF_TAMPERED`) |
+| PUT | `/application-drafts/{id}/cv` · `/letter` `{content}` | save an edited version (201), re-validated and re-rendered. The server decides which lines count as edited |
+| POST | `/application-drafts/{id}/approve` `{cv_sha256, letter_sha256, acknowledge_warnings}` | approve these exact versions. Refused with `VERSION_CHANGED`, `NOT_RENDERED`, `HAS_ERRORS` or `WARNINGS_NOT_ACKNOWLEDGED`. Sends nothing |
+| POST | `/application-drafts/{id}/reopen` · `/discard` · `/retry` | edit again after approval · discard (kept as history) · rebuild a failed draft |
+
+Live updates: a `builder.status` event on the activity stream.
+
 ### Approvals, runs, activity
 | Method | Path | Purpose |
 |---|---|---|
@@ -195,3 +210,5 @@ data: {"run_id":"…","workflow":"prepare_application","node":"ValidateFacts","s
 | Job imports (link or text) | 30/hour/user (as built) |
 | Manual discovery | once per 10 minutes/user (as built) |
 | Approvals decision | 60/min/user |
+| Application drafts started or rebuilt | 20/hour/user (as built) |
+| Draft edits | 120/hour/user (as built) |

@@ -1,0 +1,6 @@
+\#{ Name and contact line, shared by the CV templates. }
+{\namefont \VAR{cv.identity.name}\par}
+\BLOCK{ if cv.identity.headline }
+\vspace{2pt}{\headlinefont \VAR{cv.identity.headline}\par}
+\BLOCK{ endif }
+\vspace{4pt}{\small \VAR{contact(cv.identity)}\par}

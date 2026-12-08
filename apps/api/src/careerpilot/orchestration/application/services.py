@@ -155,6 +155,17 @@ class WorkflowService:
 
         await self._finish(run, await self._safely(call, run))
 
+    async def request_resume(self, user_id: UUID, run_id: UUID, decision: str) -> bool:
+        """Ask for a run paused on a user review to continue. False when it is not waiting."""
+        async with self.tx(user_id) as tx:
+            run = await self.repos.runs(tx).get(run_id)
+        if run is None or run.status is not RunStatus.WAITING_USER:
+            return False
+        await self.queue.enqueue(
+            RESUME_TASK, run_id=str(run_id), user_id=str(user_id), decision=decision
+        )
+        return True
+
     async def on_approval_decided(self, approval: Approval) -> None:
         """Governance listener: resume the run that was waiting for this approval."""
         if approval.run_id is None:

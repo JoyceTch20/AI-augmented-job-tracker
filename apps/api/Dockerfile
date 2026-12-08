@@ -10,7 +10,29 @@ COPY alembic.ini ./
 COPY migrations ./migrations
 RUN uv sync --frozen --no-dev
 
+# Tectonic (LaTeX), the official static build, pinned by checksum (ADR-0014).
+FROM python:3.12-slim AS tectonic
+ARG TARGETARCH
+RUN python - <<'PY'
+import hashlib, os, tarfile, urllib.request
+arch = {"amd64": "x86_64", "arm64": "aarch64"}[os.environ.get("TARGETARCH", "amd64")]
+sha = {
+    "x86_64": "8533d07f9ccbd7a65824b9e0459041bca34af1eb33daba48f59215593753a3b7",
+    "aarch64": "b10954a95404f3ab2328d2fa59a5ebab8e657f893fab096f98be8db7c0c979b8",
+}[arch]
+url = (
+    "https://github.com/tectonic-typesetting/tectonic/releases/download/"
+    f"tectonic%400.17.0/tectonic-0.17.0-{arch}-unknown-linux-musl.tar.gz"
+)
+data = urllib.request.urlopen(url, timeout=120).read()
+assert hashlib.sha256(data).hexdigest() == sha, "tectonic checksum mismatch"
+open("/tmp/t.tar.gz", "wb").write(data)
+with tarfile.open("/tmp/t.tar.gz") as t:
+    t.extract("tectonic", "/usr/local/bin", filter="data")
+PY
+
 FROM python:3.12-slim
+COPY --from=tectonic /usr/local/bin/tectonic /usr/local/bin/tectonic
 RUN useradd --system --uid 10001 --home /app careerpilot \
     && install -d -o careerpilot -g careerpilot -m 0700 /data/storage
 WORKDIR /app

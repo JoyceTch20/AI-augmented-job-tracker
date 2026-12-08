@@ -649,6 +649,653 @@
         "title": "ContractType",
         "type": "string"
       },
+      "CvCertification": {
+        "additionalProperties": false,
+        "properties": {
+          "fact_id": {
+            "format": "uuid",
+            "title": "Fact Id",
+            "type": "string"
+          },
+          "issued_ym": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issued Ym"
+          },
+          "issuer": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuer"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fact_id",
+          "name"
+        ],
+        "title": "CvCertification",
+        "type": "object"
+      },
+      "CvContent": {
+        "additionalProperties": false,
+        "properties": {
+          "certifications": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CvCertification"
+            },
+            "maxItems": 8,
+            "title": "Certifications",
+            "type": "array"
+          },
+          "education": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CvEducation"
+            },
+            "maxItems": 8,
+            "title": "Education",
+            "type": "array"
+          },
+          "experiences": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CvExperience"
+            },
+            "maxItems": 15,
+            "title": "Experiences",
+            "type": "array"
+          },
+          "identity": {
+            "$ref": "#/components/schemas/CvIdentity"
+          },
+          "language": {
+            "default": "en",
+            "enum": [
+              "en",
+              "fr"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
+          "languages": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CvLanguage"
+            },
+            "maxItems": 8,
+            "title": "Languages",
+            "type": "array"
+          },
+          "max_pages": {
+            "default": 1,
+            "enum": [
+              1,
+              2
+            ],
+            "title": "Max Pages",
+            "type": "integer"
+          },
+          "projects": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CvProject"
+            },
+            "maxItems": 8,
+            "title": "Projects",
+            "type": "array"
+          },
+          "schema_version": {
+            "const": 1,
+            "default": 1,
+            "title": "Schema Version",
+            "type": "integer"
+          },
+          "skills": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CvSkillGroup"
+            },
+            "maxItems": 4,
+            "title": "Skills",
+            "type": "array"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Line"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "template": {
+            "$ref": "#/components/schemas/Template",
+            "default": "classic"
+          }
+        },
+        "required": [
+          "identity"
+        ],
+        "title": "CvContent",
+        "type": "object"
+      },
+      "CvEditIn": {
+        "properties": {
+          "content": {
+            "$ref": "#/components/schemas/CvContent"
+          }
+        },
+        "required": [
+          "content"
+        ],
+        "title": "CvEditIn",
+        "type": "object"
+      },
+      "CvEducation": {
+        "additionalProperties": false,
+        "properties": {
+          "degree": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Degree"
+          },
+          "end_ym": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Ym"
+          },
+          "fact_id": {
+            "format": "uuid",
+            "title": "Fact Id",
+            "type": "string"
+          },
+          "field": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field"
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade"
+          },
+          "institution": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Institution",
+            "type": "string"
+          },
+          "start_ym": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Ym"
+          }
+        },
+        "required": [
+          "fact_id",
+          "institution"
+        ],
+        "title": "CvEducation",
+        "type": "object"
+      },
+      "CvExperience": {
+        "additionalProperties": false,
+        "properties": {
+          "bullets": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "maxItems": 15,
+            "title": "Bullets",
+            "type": "array"
+          },
+          "company": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Company",
+            "type": "string"
+          },
+          "end_ym": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Ym"
+          },
+          "fact_id": {
+            "format": "uuid",
+            "title": "Fact Id",
+            "type": "string"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "start_ym": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Ym"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fact_id",
+          "company",
+          "title"
+        ],
+        "title": "CvExperience",
+        "type": "object"
+      },
+      "CvIdentity": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "headline": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headline"
+          },
+          "links": {
+            "default": [],
+            "items": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 4,
+            "title": "Links",
+            "type": "array"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "CvIdentity",
+        "type": "object"
+      },
+      "CvLanguage": {
+        "additionalProperties": false,
+        "properties": {
+          "fact_id": {
+            "format": "uuid",
+            "title": "Fact Id",
+            "type": "string"
+          },
+          "language": {
+            "pattern": "^[a-z]{2}$",
+            "title": "Language",
+            "type": "string"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          }
+        },
+        "required": [
+          "fact_id",
+          "language"
+        ],
+        "title": "CvLanguage",
+        "type": "object"
+      },
+      "CvProject": {
+        "additionalProperties": false,
+        "properties": {
+          "bullets": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "maxItems": 15,
+            "title": "Bullets",
+            "type": "array"
+          },
+          "fact_id": {
+            "format": "uuid",
+            "title": "Fact Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "fact_id",
+          "name"
+        ],
+        "title": "CvProject",
+        "type": "object"
+      },
+      "CvSkill": {
+        "additionalProperties": false,
+        "properties": {
+          "fact_id": {
+            "format": "uuid",
+            "title": "Fact Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fact_id",
+          "name"
+        ],
+        "title": "CvSkill",
+        "type": "object"
+      },
+      "CvSkillGroup": {
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/CvSkill"
+            },
+            "maxItems": 40,
+            "title": "Skills",
+            "type": "array"
+          }
+        },
+        "required": [
+          "label",
+          "skills"
+        ],
+        "title": "CvSkillGroup",
+        "type": "object"
+      },
+      "CvTemplateOut": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/Template"
+          }
+        },
+        "required": [
+          "name",
+          "label"
+        ],
+        "title": "CvTemplateOut",
+        "type": "object"
+      },
+      "CvVersionOut": {
+        "properties": {
+          "content": {
+            "$ref": "#/components/schemas/CvContent"
+          },
+          "content_sha256": {
+            "title": "Content Sha256",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "edited": {
+            "title": "Edited",
+            "type": "boolean"
+          },
+          "errors": {
+            "title": "Errors",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/DraftIssueOut"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DocKind"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "pdf_pages": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pdf Pages"
+          },
+          "render_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Render Error"
+          },
+          "render_status": {
+            "$ref": "#/components/schemas/RenderStatus"
+          },
+          "rendered_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rendered At"
+          },
+          "warnings": {
+            "title": "Warnings",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "number",
+          "edited",
+          "content_sha256",
+          "errors",
+          "warnings",
+          "render_status",
+          "created_at",
+          "issues",
+          "render_error",
+          "pdf_pages",
+          "rendered_at",
+          "content"
+        ],
+        "title": "CvVersionOut",
+        "type": "object"
+      },
       "Decision": {
         "description": "What the user did with a posting.",
         "enum": [
@@ -786,6 +1433,14 @@
         "title": "DiscoveryRunOut",
         "type": "object"
       },
+      "DocKind": {
+        "enum": [
+          "cv",
+          "letter"
+        ],
+        "title": "DocKind",
+        "type": "string"
+      },
       "DocumentKind": {
         "enum": [
           "cv",
@@ -848,6 +1503,438 @@
           "versions"
         ],
         "title": "DocumentOut",
+        "type": "object"
+      },
+      "DraftApproveIn": {
+        "properties": {
+          "acknowledge_warnings": {
+            "default": false,
+            "title": "Acknowledge Warnings",
+            "type": "boolean"
+          },
+          "cv_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Cv Sha256",
+            "type": "string"
+          },
+          "letter_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Letter Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cv_sha256",
+          "letter_sha256"
+        ],
+        "title": "DraftApproveIn",
+        "type": "object"
+      },
+      "DraftDetailOut": {
+        "properties": {
+          "approved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
+          },
+          "approved_cv_version_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved Cv Version Id"
+          },
+          "approved_letter_version_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved Letter Version Id"
+          },
+          "company": {
+            "title": "Company",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "cv": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CvVersionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "job_id": {
+            "format": "uuid",
+            "title": "Job Id",
+            "type": "string"
+          },
+          "job_title": {
+            "title": "Job Title",
+            "type": "string"
+          },
+          "language": {
+            "enum": [
+              "en",
+              "fr"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
+          "letter": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LetterVersionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "max_pages": {
+            "title": "Max Pages",
+            "type": "integer"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DraftStatus"
+          },
+          "template": {
+            "$ref": "#/components/schemas/Template"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "job_id",
+          "job_title",
+          "company",
+          "language",
+          "template",
+          "max_pages",
+          "status",
+          "error",
+          "run_id",
+          "approved_cv_version_id",
+          "approved_letter_version_id",
+          "approved_at",
+          "created_at",
+          "updated_at",
+          "cv",
+          "letter"
+        ],
+        "title": "DraftDetailOut",
+        "type": "object"
+      },
+      "DraftIssueOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "error",
+              "warning"
+            ],
+            "title": "Severity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "severity",
+          "path",
+          "message"
+        ],
+        "title": "DraftIssueOut",
+        "type": "object"
+      },
+      "DraftOut": {
+        "properties": {
+          "approved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
+          },
+          "approved_cv_version_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved Cv Version Id"
+          },
+          "approved_letter_version_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved Letter Version Id"
+          },
+          "company": {
+            "title": "Company",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "job_id": {
+            "format": "uuid",
+            "title": "Job Id",
+            "type": "string"
+          },
+          "job_title": {
+            "title": "Job Title",
+            "type": "string"
+          },
+          "language": {
+            "enum": [
+              "en",
+              "fr"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
+          "max_pages": {
+            "title": "Max Pages",
+            "type": "integer"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DraftStatus"
+          },
+          "template": {
+            "$ref": "#/components/schemas/Template"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "job_id",
+          "job_title",
+          "company",
+          "language",
+          "template",
+          "max_pages",
+          "status",
+          "error",
+          "run_id",
+          "approved_cv_version_id",
+          "approved_letter_version_id",
+          "approved_at",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "DraftOut",
+        "type": "object"
+      },
+      "DraftStartIn": {
+        "properties": {
+          "language": {
+            "default": "en",
+            "enum": [
+              "en",
+              "fr"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
+          "max_pages": {
+            "default": 1,
+            "enum": [
+              1,
+              2
+            ],
+            "title": "Max Pages",
+            "type": "integer"
+          },
+          "replace": {
+            "default": false,
+            "title": "Replace",
+            "type": "boolean"
+          },
+          "template": {
+            "$ref": "#/components/schemas/Template",
+            "default": "classic"
+          }
+        },
+        "title": "DraftStartIn",
+        "type": "object"
+      },
+      "DraftStatus": {
+        "enum": [
+          "building",
+          "review",
+          "approved",
+          "failed",
+          "discarded"
+        ],
+        "title": "DraftStatus",
+        "type": "string"
+      },
+      "DraftVersionSummaryOut": {
+        "properties": {
+          "content_sha256": {
+            "title": "Content Sha256",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "edited": {
+            "title": "Edited",
+            "type": "boolean"
+          },
+          "errors": {
+            "title": "Errors",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DocKind"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "render_status": {
+            "$ref": "#/components/schemas/RenderStatus"
+          },
+          "warnings": {
+            "title": "Warnings",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "number",
+          "edited",
+          "content_sha256",
+          "errors",
+          "warnings",
+          "render_status",
+          "created_at"
+        ],
+        "title": "DraftVersionSummaryOut",
         "type": "object"
       },
       "EducationFields": {
@@ -1012,6 +2099,15 @@
           "other"
         ],
         "title": "EmploymentType",
+        "type": "string"
+      },
+      "EvidenceKind": {
+        "enum": [
+          "fact",
+          "profile",
+          "posting"
+        ],
+        "title": "EvidenceKind",
         "type": "string"
       },
       "ExperienceFields": {
@@ -1883,6 +2979,247 @@
         ],
         "title": "LanguageRequirementOut",
         "type": "object"
+      },
+      "LetterContent": {
+        "additionalProperties": false,
+        "properties": {
+          "closing": {
+            "$ref": "#/components/schemas/Line"
+          },
+          "company": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Company",
+            "type": "string"
+          },
+          "date": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Date",
+            "type": "string"
+          },
+          "greeting": {
+            "$ref": "#/components/schemas/Line"
+          },
+          "job_title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Job Title",
+            "type": "string"
+          },
+          "language": {
+            "default": "en",
+            "enum": [
+              "en",
+              "fr"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
+          "paragraphs": {
+            "items": {
+              "items": {
+                "$ref": "#/components/schemas/Line"
+              },
+              "maxItems": 15,
+              "type": "array"
+            },
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Paragraphs",
+            "type": "array"
+          },
+          "schema_version": {
+            "const": 1,
+            "default": 1,
+            "title": "Schema Version",
+            "type": "integer"
+          },
+          "sender": {
+            "$ref": "#/components/schemas/CvIdentity"
+          },
+          "signature": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Signature",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sender",
+          "company",
+          "job_title",
+          "date",
+          "greeting",
+          "paragraphs",
+          "closing",
+          "signature"
+        ],
+        "title": "LetterContent",
+        "type": "object"
+      },
+      "LetterEditIn": {
+        "properties": {
+          "content": {
+            "$ref": "#/components/schemas/LetterContent"
+          }
+        },
+        "required": [
+          "content"
+        ],
+        "title": "LetterEditIn",
+        "type": "object"
+      },
+      "LetterVersionOut": {
+        "properties": {
+          "content": {
+            "$ref": "#/components/schemas/LetterContent"
+          },
+          "content_sha256": {
+            "title": "Content Sha256",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "edited": {
+            "title": "Edited",
+            "type": "boolean"
+          },
+          "errors": {
+            "title": "Errors",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/DraftIssueOut"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DocKind"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "pdf_pages": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pdf Pages"
+          },
+          "render_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Render Error"
+          },
+          "render_status": {
+            "$ref": "#/components/schemas/RenderStatus"
+          },
+          "rendered_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rendered At"
+          },
+          "warnings": {
+            "title": "Warnings",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "number",
+          "edited",
+          "content_sha256",
+          "errors",
+          "warnings",
+          "render_status",
+          "created_at",
+          "issues",
+          "render_error",
+          "pdf_pages",
+          "rendered_at",
+          "content"
+        ],
+        "title": "LetterVersionOut",
+        "type": "object"
+      },
+      "Line": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/LineKind",
+            "default": "claim"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/LineOrigin",
+            "default": "generated"
+          },
+          "sources": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SourceRef"
+            },
+            "maxItems": 10,
+            "title": "Sources",
+            "type": "array"
+          },
+          "text": {
+            "maxLength": 600,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "Line",
+        "type": "object"
+      },
+      "LineKind": {
+        "enum": [
+          "claim",
+          "courtesy"
+        ],
+        "title": "LineKind",
+        "type": "string"
+      },
+      "LineOrigin": {
+        "enum": [
+          "generated",
+          "edited"
+        ],
+        "title": "LineOrigin",
+        "type": "string"
       },
       "LocationPreference": {
         "additionalProperties": false,
@@ -2924,6 +4261,15 @@
         "title": "RemotePolicy",
         "type": "string"
       },
+      "RenderStatus": {
+        "enum": [
+          "pending",
+          "ready",
+          "failed"
+        ],
+        "title": "RenderStatus",
+        "type": "string"
+      },
       "RevisionOut": {
         "properties": {
           "actor": {
@@ -3442,6 +4788,26 @@
         "title": "SourceOut",
         "type": "object"
       },
+      "SourceRef": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/EvidenceKind"
+          },
+          "ref": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Ref",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "ref"
+        ],
+        "title": "SourceRef",
+        "type": "object"
+      },
       "StartRunIn": {
         "properties": {
           "input": {
@@ -3656,6 +5022,15 @@
           "rejected"
         ],
         "title": "SuggestionStatus",
+        "type": "string"
+      },
+      "Template": {
+        "enum": [
+          "classic",
+          "modern",
+          "compact"
+        ],
+        "title": "Template",
         "type": "string"
       },
       "TextOut": {
@@ -3949,6 +5324,571 @@
         "summary": "Ai Status",
         "tags": [
           "ai"
+        ]
+      }
+    },
+    "/api/v1/application-drafts": {
+      "get": {
+        "description": "Your drafts, most recently changed first (discarded ones are left out).",
+        "operationId": "list_drafts_api_v1_application_drafts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "job_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DraftOut"
+                  },
+                  "title": "Response List Drafts Api V1 Application Drafts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Drafts",
+        "tags": [
+          "applications"
+        ]
+      }
+    },
+    "/api/v1/application-drafts/{draft_id}": {
+      "get": {
+        "description": "The draft with its latest CV and letter, their checks and their render status.",
+        "operationId": "get_draft_api_v1_application_drafts__draft_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Draft",
+        "tags": [
+          "applications"
+        ]
+      }
+    },
+    "/api/v1/application-drafts/{draft_id}/approve": {
+      "post": {
+        "description": "Approve the CV and letter you are looking at. 409 VERSION_CHANGED when either changed\nsince, HAS_ERRORS, NOT_RENDERED, or WARNINGS_NOT_ACKNOWLEDGED.",
+        "operationId": "approve_api_v1_application_drafts__draft_id__approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftApproveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Approve",
+        "tags": [
+          "applications"
+        ]
+      }
+    },
+    "/api/v1/application-drafts/{draft_id}/cv": {
+      "put": {
+        "description": "Save your changes as a new version (checked now, compiled in the background).",
+        "operationId": "edit_cv_api_v1_application_drafts__draft_id__cv_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CvEditIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CvVersionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Edit Cv",
+        "tags": [
+          "applications"
+        ]
+      }
+    },
+    "/api/v1/application-drafts/{draft_id}/discard": {
+      "post": {
+        "operationId": "discard_api_v1_application_drafts__draft_id__discard_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Discard",
+        "tags": [
+          "applications"
+        ]
+      }
+    },
+    "/api/v1/application-drafts/{draft_id}/letter": {
+      "put": {
+        "operationId": "edit_letter_api_v1_application_drafts__draft_id__letter_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LetterEditIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LetterVersionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Edit Letter",
+        "tags": [
+          "applications"
+        ]
+      }
+    },
+    "/api/v1/application-drafts/{draft_id}/reopen": {
+      "post": {
+        "operationId": "reopen_api_v1_application_drafts__draft_id__reopen_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reopen",
+        "tags": [
+          "applications"
+        ]
+      }
+    },
+    "/api/v1/application-drafts/{draft_id}/retry": {
+      "post": {
+        "operationId": "retry_api_v1_application_drafts__draft_id__retry_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Draft Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retry",
+        "tags": [
+          "applications"
+        ]
+      }
+    },
+    "/api/v1/application-drafts/{draft_id}/versions": {
+      "get": {
+        "operationId": "list_versions_api_v1_application_drafts__draft_id__versions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Draft Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/DocKind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DraftVersionSummaryOut"
+                  },
+                  "title": "Response List Versions Api V1 Application Drafts  Draft Id  Versions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Versions",
+        "tags": [
+          "applications"
+        ]
+      }
+    },
+    "/api/v1/application-drafts/{draft_id}/versions/{version_id}": {
+      "get": {
+        "operationId": "get_version_api_v1_application_drafts__draft_id__versions__version_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Draft Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Version Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/CvVersionOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/LetterVersionOut"
+                    }
+                  ],
+                  "title": "Response Get Version Api V1 Application Drafts  Draft Id  Versions  Version Id  Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Version",
+        "tags": [
+          "applications"
+        ]
+      }
+    },
+    "/api/v1/application-drafts/{draft_id}/versions/{version_id}/pdf": {
+      "get": {
+        "description": "The compiled PDF. Shown inline for the preview (we generated it from our own templates);\n`download=true` saves it instead.",
+        "operationId": "get_pdf_api_v1_application_drafts__draft_id__versions__version_id__pdf_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "draft_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Draft Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Version Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "download",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Download",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {}
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Pdf",
+        "tags": [
+          "applications"
         ]
       }
     },
@@ -4410,6 +6350,31 @@
         "summary": "Start External",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/api/v1/cv-templates": {
+      "get": {
+        "operationId": "list_templates_api_v1_cv_templates_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CvTemplateOut"
+                  },
+                  "title": "Response List Templates Api V1 Cv Templates Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Templates",
+        "tags": [
+          "applications"
         ]
       }
     },
@@ -6927,6 +8892,60 @@
         "summary": "Update Job",
         "tags": [
           "jobs"
+        ]
+      }
+    },
+    "/api/v1/jobs/{job_id}/application-draft": {
+      "post": {
+        "description": "Build a CV and letter for this job from your confirmed facts (in the background).\n409 DRAFT_EXISTS when the job already has one, unless `replace` is set.",
+        "operationId": "start_draft_api_v1_jobs__job_id__application_draft_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftStartIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Draft",
+        "tags": [
+          "applications"
         ]
       }
     },

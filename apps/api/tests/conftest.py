@@ -28,7 +28,7 @@ from careerpilot.bootstrap import Container, build_container
 from careerpilot.identity.application.ports import OidcProvider
 from careerpilot.main import create_app
 from careerpilot.settings import Settings
-from tests.fakes import FakeJobWeb, FakeOidcProvider, FakeScanner
+from tests.fakes import FakeCompiler, FakeJobWeb, FakeOidcProvider, FakeScanner
 
 API_ROOT = Path(__file__).resolve().parents[1]
 APP_ROLE = "careerpilot_app_test"
@@ -124,6 +124,8 @@ async def _started_container(
         scanner=FakeScanner(),
         # Job sources are read from a fake web: tests never reach the internet.
         public_http=(job_web or FakeJobWeb()).client(),
+        # PDFs come from a fake compiler (real Tectonic: tests/integration/test_latex_compile.py).
+        compiler=FakeCompiler(),
     )
     # Periodic tasks fire on the wall clock (minute 17 for the daily discovery): left in, they
     # would start runs in whichever test happens to drain the queue then. Tests call

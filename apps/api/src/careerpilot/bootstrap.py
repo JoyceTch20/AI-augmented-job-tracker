@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import timedelta
 from typing import cast
+from uuid import UUID
 
 import httpx
 import procrastinate
@@ -13,6 +14,18 @@ from psycopg.rows import DictRow, dict_row
 from psycopg_pool import AsyncConnectionPool
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from careerpilot.builder.application.ports import DocumentCompiler
+from careerpilot.builder.application.services import BuilderService
+from careerpilot.builder.domain.selection import Posting as DraftPosting
+from careerpilot.builder.infrastructure.pdf import PypdfReader
+from careerpilot.builder.infrastructure.queue import (
+    BUILDER_SERVICE_KEY,
+    ProcrastinateRenderQueue,
+    register_builder_tasks,
+)
+from careerpilot.builder.infrastructure.renderer import LatexRenderer
+from careerpilot.builder.infrastructure.repositories import SqlDraftRepository
+from careerpilot.builder.infrastructure.tectonic import TectonicCompiler
 from careerpilot.documents.application.ports import MalwareScanner, TextExtractor
 from careerpilot.documents.application.services import DocumentRepos, DocumentService
 from careerpilot.documents.infrastructure.queue import (
@@ -69,6 +82,9 @@ from careerpilot.orchestration.infrastructure.repositories import (
     SqlActivityFeed,
 )
 from careerpilot.orchestration.infrastructure.workflows.demo_approval import DemoApprovalWorkflow
+from careerpilot.orchestration.infrastructure.workflows.prepare_application import (
+    PrepareApplicationWorkflow,
+)
 from careerpilot.settings import Settings, google_redirect_uri
 from careerpilot.shared.application.transactions import Tx
 from careerpilot.shared.infrastructure.db import Database, SqlTx
@@ -87,6 +103,7 @@ class Container:
     extraction: ExtractionService
     jobs: JobsService
     matching: MatchingService
+    builder: BuilderService
     workflows: WorkflowService
     queue_app: procrastinate.App
     checkpoint_pool: AsyncConnectionPool[AsyncConnection[DictRow]]
@@ -116,6 +133,7 @@ class Container:
                 EXTRACTION_SERVICE_KEY: self.extraction,
                 JOBS_SERVICE_KEY: self.jobs,
                 MATCHING_SERVICE_KEY: self.matching,
+                BUILDER_SERVICE_KEY: self.builder,
             },
             **options,  # type: ignore[arg-type]
         )
@@ -160,6 +178,35 @@ def _fact_extractor(settings: Settings) -> FactExtractor | None:
 _NO_EXTRACTOR = object()
 
 
+@dataclass(frozen=True, slots=True)
+class _JobPostings:
+    """The builder's view of a job (jobs stays unaware of the builder)."""
+
+    jobs: JobsService
+
+    async def posting(self, user_id: UUID, posting_id: UUID) -> DraftPosting:
+        p = await self.jobs.get_posting(user_id, posting_id)
+        return DraftPosting(
+            title=p.title, company=p.company, description=p.description, location=p.location
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class _DraftRuns:
+    """The builder's view of orchestration: start and resume `prepare_application` runs."""
+
+    workflows: WorkflowService
+
+    async def start(self, user_id: UUID, draft_id: UUID) -> UUID:
+        run = await self.workflows.start(
+            user_id, PrepareApplicationWorkflow.name, {"draft_id": str(draft_id)}
+        )
+        return run.id
+
+    async def resume(self, user_id: UUID, run_id: UUID, decision: str) -> bool:
+        return await self.workflows.request_resume(user_id, run_id, decision)
+
+
 def build_container(
     settings: Settings,
     *,
@@ -169,6 +216,7 @@ def build_container(
     extractor: TextExtractor | None = None,
     fact_extractor: FactExtractor | object | None = _NO_EXTRACTOR,
     public_http: httpx.AsyncClient | None = None,
+    compiler: DocumentCompiler | None = None,
 ) -> Container:
     db = Database(settings.database_url)
     # Outbound HTTP: no redirects followed, bounded timeouts (callers may tighten further).
@@ -204,6 +252,7 @@ def build_container(
     register_extraction_tasks(queue_app)
     register_job_tasks(queue_app)
     register_matching_tasks(queue_app)
+    register_builder_tasks(queue_app)
     checkpoint_pool: AsyncConnectionPool[AsyncConnection[DictRow]] = AsyncConnectionPool(
         libpq_url(settings.database_url),
         open=False,
@@ -216,7 +265,10 @@ def build_container(
             "options": "-c search_path=langgraph",
         },
     )
-    engine = LangGraphEngine({w.name: w for w in (DemoApprovalWorkflow(governance),)})
+    prepare_application = PrepareApplicationWorkflow()
+    engine = LangGraphEngine(
+        {w.name: w for w in (DemoApprovalWorkflow(governance), prepare_application)}
+    )
     workflows = WorkflowService(
         tx=db.transaction,
         repos=SQL_ORCHESTRATION_REPOS,
@@ -225,6 +277,7 @@ def build_container(
     )
     governance.decision_listeners.append(workflows.on_approval_decided)
     knowledge = KnowledgeService(tx=db.transaction, repos=SQL_KNOWLEDGE_REPOS)
+    storage = FilesystemStorage(settings.storage_dir)
     documents = DocumentService(
         tx=db.transaction,
         repos=DocumentRepos(
@@ -232,7 +285,7 @@ def build_container(
             events=lambda tx: SqlActivityFeed(_session(tx)),
             audit=lambda tx: SqlAuditLog(_session(tx)),
         ),
-        storage=FilesystemStorage(settings.storage_dir),
+        storage=storage,
         scanner=scanner or _scanner(settings),
         extractor=extractor or SubprocessTextExtractor(),
         queue=ProcrastinateQueue(queue_app),
@@ -281,6 +334,25 @@ def build_container(
     )
     # New or changed postings get their scores in the background (jobs knows only a hook).
     jobs.on_postings_changed = matching.on_postings_changed
+    builder = BuilderService(
+        tx=db.transaction,
+        drafts=lambda tx: SqlDraftRepository(_session(tx)),
+        knowledge=knowledge,
+        postings=_JobPostings(jobs),
+        renderer=LatexRenderer(),
+        compiler=compiler
+        or TectonicCompiler(
+            binary=settings.tectonic_bin,
+            only_cached=settings.tectonic_only_cached,
+            timeout_s=settings.tectonic_timeout_seconds,
+        ),
+        pdf_reader=PypdfReader(),
+        storage=storage,
+        events=lambda tx: SqlActivityFeed(_session(tx)),
+        queue=ProcrastinateRenderQueue(queue_app),
+        workflows=_DraftRuns(workflows),
+    )
+    prepare_application.steps = builder
     return Container(
         settings=settings,
         db=db,
@@ -291,6 +363,7 @@ def build_container(
         extraction=extraction,
         jobs=jobs,
         matching=matching,
+        builder=builder,
         workflows=workflows,
         queue_app=queue_app,
         checkpoint_pool=checkpoint_pool,

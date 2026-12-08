@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from careerpilot.bootstrap import Container, build_container
+from careerpilot.builder.api.router import router as builder_router
 from careerpilot.documents.api.router import router as documents_router
 from careerpilot.extraction.api.router import router as extraction_router
 from careerpilot.governance.api.router import router as governance_router
@@ -59,6 +60,7 @@ def create_app(settings: Settings | None = None, container: Container | None = N
     app.state.extraction = container.extraction
     app.state.jobs = container.jobs
     app.state.matching = container.matching
+    app.state.builder = container.builder
     app.state.authenticator = SessionAuthenticator(container.auth)
 
     register_problem_handlers(app)
@@ -73,6 +75,7 @@ def create_app(settings: Settings | None = None, container: Container | None = N
         extraction_router,
         jobs_router,
         matching_router,
+        builder_router,
     ):
         app.include_router(router, prefix=API_PREFIX)
     return app

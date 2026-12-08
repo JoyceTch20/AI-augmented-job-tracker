@@ -17,6 +17,7 @@ const NAV = [
   { href: "/experience", label: "Background" },
   { href: "/documents", label: "Documents" },
   { href: "/jobs", label: "Jobs" },
+  { href: "/applications", label: "Applications" },
   { href: "/approvals", label: "Approvals" },
   { href: "/settings/permissions", label: "Permissions" },
   { href: "/settings/activity", label: "Activity log" },

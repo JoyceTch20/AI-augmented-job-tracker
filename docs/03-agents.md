@@ -136,6 +136,17 @@ class MatchResult(BaseModel):
 ### 3.3 ApplicationBuilderAgent
 **Responsibility:** produce truthful, tailored CV and letter as versioned PDFs.
 
+> **As built in Phase 4** ([ADR-0014](adr/0014-deterministic-application-builder.md)):
+> - **No LLM step.** The CV is a ranked selection of confirmed facts, copied verbatim. The
+>   letter is filled from fixed English and French templates.
+> - **Every `Line` carries `sources`, `kind` (claim or courtesy) and `origin` (generated or
+>   edited).** The truth gate checks each claim against that line's own sources: an error for
+>   generated text, a warning to acknowledge for your edits.
+> - **Approval echoes the content hashes.** The review is the `prepare_application`
+>   interrupt.
+> - The models below are the original design; the shipped ones are in
+>   `builder/domain/content.py`.
+
 | | |
 |---|---|
 | Input | `BuildInput { user_id, posting_id, match_result_id, template_id, language, options: { max_pages, tone, letter_kind } }` |

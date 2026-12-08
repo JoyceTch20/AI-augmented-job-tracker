@@ -1,0 +1,24 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{fontspec}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{8pt}
+\begin{document}
+{\large\bfseries \VAR{letter.sender.name}\par}
+{\small \VAR{contact(letter.sender)}\par}
+\vspace{18pt}
+\hfill \VAR{letter.date}
+
+\textbf{\VAR{letter.company}}\\
+\VAR{t.subject} \VAR{letter.job_title}
+
+\VAR{letter.greeting.text}\par
+\BLOCK{ for paragraph in letter.paragraphs }
+\BLOCK{ for line in paragraph }\VAR{line.text} \BLOCK{ endfor }\par
+\BLOCK{ endfor }
+\VAR{letter.closing.text}\par
+
+\vspace{24pt}
+\VAR{letter.signature}
+\end{document}

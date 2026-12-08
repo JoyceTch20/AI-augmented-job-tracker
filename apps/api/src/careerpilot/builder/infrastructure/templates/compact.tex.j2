@@ -1,0 +1,18 @@
+\documentclass[9pt,a4paper]{extarticle}
+\usepackage[margin=1.2cm]{geometry}
+\usepackage{fontspec}
+\setmainfont{texgyreheros}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\usepackage{enumitem}
+\usepackage{xcolor}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\newcommand{\namefont}{\LARGE\bfseries}
+\newcommand{\headlinefont}{\normalsize\itshape}
+\newcommand{\cvsection}[1]{\par\vspace{5pt}{\bfseries\MakeUppercase{#1}}\par\vspace{1pt}\hrule\vspace{3pt}}
+\newcommand{\cventry}[3]{\par\textbf{#1}, #2\hfill{\small #3}\par}
+\newcommand{\cvline}[2]{\par\textbf{#1:} #2\par}
+\newenvironment{cvitems}{\begin{itemize}[leftmargin=1em,itemsep=0pt,topsep=0pt,parsep=0pt]}{\end{itemize}\vspace{2pt}}
+\begin{document}
+\BLOCK{ include "_header.tex.j2" }
+\BLOCK{ include "_cv_body.tex.j2" }
+\end{document}

@@ -29,9 +29,19 @@ jobs:
     env:
       CP_TEST_ADMIN_DSN: postgresql://postgres:postgres@localhost:5432/postgres
       CP_REQUIRE_DB: "1"
+      # Real LaTeX compilation: the compile tests fail, not skip, without it (ADR-0014).
+      CP_TEST_TECTONIC: /usr/local/bin/tectonic
+      CP_REQUIRE_TECTONIC: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
+      - name: Install Tectonic 0.17.0 (official release, pinned by checksum)
+        working-directory: .
+        run: |
+          curl -fsSLo /tmp/tectonic.tar.gz https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%400.17.0/tectonic-0.17.0-x86_64-unknown-linux-musl.tar.gz
+          echo "8533d07f9ccbd7a65824b9e0459041bca34af1eb33daba48f59215593753a3b7  /tmp/tectonic.tar.gz" | sha256sum -c -
+          sudo tar -xzf /tmp/tectonic.tar.gz -C /usr/local/bin tectonic
+          tectonic --version
       - run: uv sync --frozen
       - name: Lint
         run: uv run ruff check src tests migrations && uv run ruff format --check src tests migrations

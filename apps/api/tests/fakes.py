@@ -1,11 +1,14 @@
 """Test doubles for external systems."""
 
 import json
+import re
+import unicodedata
 from dataclasses import dataclass
 from urllib.parse import urlencode
 
 import httpx
 
+from careerpilot.builder.application.ports import CompileError, CompileResult
 from careerpilot.documents.application.ports import ScannerUnavailableError
 from careerpilot.documents.domain.documents import ScanResult, ScanStatus
 from careerpilot.extraction.application.ports import ExtractorError
@@ -129,3 +132,72 @@ class FakeJobWeb:
 
     def client(self) -> httpx.AsyncClient:
         return httpx.AsyncClient(transport=httpx.MockTransport(self.handle), follow_redirects=False)
+
+
+class FakeCompiler:
+    """Stands in for Tectonic in API tests: a real (tiny) PDF whose text is the document's
+    words, so the PDF checks run. Real compilation is tested in test_latex_compile.py."""
+
+    def __init__(self) -> None:
+        self.calls: list[str] = []
+        self.fail_next: str | None = None
+
+    async def compile(self, tex: str) -> CompileResult:
+        self.calls.append(tex)
+        if self.fail_next:
+            code, self.fail_next = self.fail_next, None
+            raise CompileError(code, "The PDF could not be built.", "! fake failure")
+        body = tex.split("\\begin{document}", 1)[-1]
+        return CompileResult(pdf=text_pdf(_plain(body)), log="")
+
+
+def _plain(tex: str) -> str:
+    text = re.sub(r"\\[a-zA-Z]+", " ", tex)  # commands
+    text = re.sub(r"[{}\\\[\]]", " ", text)
+    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+    return re.sub(r"\s+", " ", text)
+
+
+def text_pdf(text: str, per_page: int = 8000) -> bytes:
+    """A minimal valid PDF (Helvetica) holding `text`, wrapped in 90-character lines."""
+    chunks = [text[i : i + per_page] for i in range(0, max(len(text), 1), per_page)] or [""]
+    objects: list[bytes] = []
+    kids = []
+    page_ids = []
+    font_id = 3
+    next_id = 4
+    contents = []
+    for chunk in chunks:
+        lines = [chunk[i : i + 90] for i in range(0, len(chunk), 90)]
+        ops = ["BT /F1 9 Tf 40 800 Td 11 TL"]
+        for line in lines:
+            safe = line.replace("\\", "").replace("(", "").replace(")", "")
+            ops.append(f"({safe}) Tj T*")
+        ops.append("ET")
+        stream = "\n".join(ops).encode("latin-1", "replace")
+        contents.append((next_id, stream))
+        page_ids.append(next_id + 1)
+        next_id += 2
+    objects.append(b"<< /Type /Catalog /Pages 2 0 R >>")
+    kids = " ".join(f"{p} 0 R" for p in page_ids)
+    objects.append(f"<< /Type /Pages /Kids [{kids}] /Count {len(page_ids)} >>".encode())
+    objects.append(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
+    for (content_id, stream), _page_id in zip(contents, page_ids, strict=True):
+        objects.append(b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream")
+        objects.append(
+            f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] "
+            f"/Resources << /Font << /F1 {font_id} 0 R >> >> /Contents {content_id} 0 R >>".encode()
+        )
+    out = bytearray(b"%PDF-1.4\n")
+    offsets = []
+    for i, obj in enumerate(objects, start=1):
+        offsets.append(len(out))
+        out += f"{i} 0 obj\n".encode() + obj + b"\nendobj\n"
+    xref = len(out)
+    out += f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode()
+    for off in offsets:
+        out += f"{off:010d} 00000 n \n".encode()
+    out += (
+        f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode()
+    )
+    return bytes(out)

@@ -10,7 +10,7 @@ export type StreamState = "connecting" | "open" | "reconnecting";
 
 const MAX_EVENTS = 20;
 /** Event types the stream listens to (named SSE events). */
-export const LIVE_TYPES = ["run.status", "document.status", "extraction.status", "discovery.status", "matching.status"] as const;
+export const LIVE_TYPES = ["run.status", "document.status", "extraction.status", "discovery.status", "matching.status", "builder.status"] as const;
 
 /** Apply one server event to the client cache. Exported for tests. */
 export function invalidationsFor(type: string): readonly (readonly string[])[] {
@@ -22,6 +22,8 @@ export function invalidationsFor(type: string): readonly (readonly string[])[] {
   if (type === "discovery.status") return [["discovery-runs"], ["jobs"], ["job-boards"]];
   // Recomputed compatibility scores change the feed's order and each job's breakdown.
   if (type === "matching.status") return [["jobs"], ["matches"]];
+  // A draft was built, re-rendered or changed status.
+  if (type === "builder.status") return [["application-drafts"]];
   return [];
 }
 
