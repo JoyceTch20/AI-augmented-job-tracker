@@ -103,6 +103,16 @@ As built in Phase 1 ([ADR-0010](adr/0010-document-storage-and-processing.md)):
 | `documents` | id, user_id, kind (`cv`/`certificate`/`evidence`/`other`; generated documents come in Phase 4), title, current_version_id, created_at, updated_at |
 | `document_versions` | id, document_id (composite FK with user_id, cascade), user_id, version_no, storage_key, filename (sanitised), media_type (sniffed), size_bytes, sha256, scan_status (`pending`/`clean`/`infected`/`failed`), scan_engine, scan_signature, scanned_at, text_status (`not_applicable`/`pending`/`done`/`failed`), text_key, text_chars, text_error, created_by, created_at. Check: text only after a clean scan |
 
+### AI extraction
+As built in Phase 1 part B ([ADR-0011](adr/0011-ai-cv-extraction.md)):
+
+| Table | Key columns |
+|---|---|
+| `ai_consents` | user_id (PK), granted_at, notice_version. Withdrawal deletes the row (audited) |
+| `llm_calls` | id, user_id, purpose, model, request_id, input/output/cache_read/cache_write tokens, cost_microusd, outcome, created_at. Append-only for the app role; never the prompt or the output |
+| `extraction_runs` | id, user_id, document_id (composite FK, cascade), version_id, status (`queued`/`running`/`done`/`failed`), proposed_count, dropped_count, error, llm_call_id, created_at, finished_at. Partial unique index: one active run per version |
+| `fact_suggestions` (added) | parent_suggestion_id: composite FK (with user_id) to the experience suggestion an achievement was found under |
+
 ### Jobs & matching (global vs per-user)
 | Table | Scope | Key columns |
 |---|---|---|

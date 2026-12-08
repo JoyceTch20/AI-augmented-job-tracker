@@ -139,9 +139,14 @@ export function useSuggestions() {
 }
 
 export function useDecideSuggestion() {
-  return useFactMutation(async (a: { id: string; decision: "accept" | "reject" }) =>
+  return useFactMutation(async (a: { id: string; decision: "accept" | "reject"; data?: Record<string, unknown> }) =>
     a.decision === "accept"
-      ? unwrap(await api.POST("/api/v1/suggestions/{suggestion_id}/accept", { params: { path: { suggestion_id: a.id } }, body: {} }))
+      ? unwrap(
+          await api.POST("/api/v1/suggestions/{suggestion_id}/accept", {
+            params: { path: { suggestion_id: a.id } },
+            body: a.data ? { data: a.data } : {},
+          }),
+        )
       : unwrap(await api.POST("/api/v1/suggestions/{suggestion_id}/reject", { params: { path: { suggestion_id: a.id } } })),
   );
 }

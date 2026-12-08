@@ -31,7 +31,7 @@
 | DELETE | `/me` | account deletion (re-auth required) |
 
 ### Profile & knowledge
-As built in Phase 1 part A. Paths are under `/api/v1`.
+As built in Phase 1. Paths are under `/api/v1`.
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -43,8 +43,9 @@ As built in Phase 1 part A. Paths are under `/api/v1`.
 | POST | `/facts/{kinds}/{id}/validate` | confirm a machine-made fact as is → `user_validated` |
 | GET | `/facts/{id}/history` | revision history |
 | GET | `/suggestions?status=` | fact suggestions (created by agents only) |
-| POST | `/suggestions/{id}/accept` (optional edited `data`) · `/reject` | accept → `user_validated` fact keeping its source quote |
-| GET | `/onboarding` · PUT `/onboarding/step/{step}` | resumable onboarding (part B) |
+| POST | `/suggestions/{id}/accept` (optional edited `data`) · `/reject` | accept → `user_validated` fact keeping its source quote; an achievement proposed under a pending experience (`parent_suggestion_id`) needs that experience accepted first (409 `SUGGESTION_PARENT_PENDING`); rejecting an experience rejects its pending achievements |
+
+Onboarding has no endpoint: the dashboard checklist is computed from the profile, documents, facts, suggestions and preferences (no extra state to keep in sync).
 
 Errors: `FACT_INVALID` and `REQUEST_INVALID` (422) include `errors: [{loc, msg, type}]`. Other codes: `FACT_DUPLICATE` (409), `FACT_PROTECTED`, `SUGGESTION_DECIDED`.
 
@@ -59,9 +60,23 @@ As built in Phase 1 part A ([ADR-0010](adr/0010-document-storage-and-processing.
 | GET | `/documents/{id}/versions/{vid}/content` | download through the API (attachment, `nosniff`, CSP sandbox, `no-store`); 409 `DOCUMENT_NOT_READY` / `DOCUMENT_BLOCKED` unless scanned clean |
 | GET | `/documents/{id}/versions/{vid}/text` | extracted text; 404 `TEXT_NOT_AVAILABLE` |
 | DELETE | `/documents/{id}` | delete the document, all versions and their files |
-| POST | `/documents/{id}/extract` | start CV extraction run → suggestions (part B) |
 
 Upload errors (422): `FILE_EMPTY`, `FILE_TOO_LARGE`, `FILE_TYPE_REFUSED`, `FILE_INVALID`, `QUOTA_EXCEEDED`.
+
+### AI extraction
+As built in Phase 1 part B ([ADR-0011](adr/0011-ai-cv-extraction.md)):
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/ai/status` | `configured` (server has a key), `consent`, `notice_version`, this month's `spent_usd` / `budget_usd` |
+| PUT | `/ai/consent` (`{notice_version}`) | agree to the current notice (422 `CONSENT_NOTICE_OUTDATED` for an old one) |
+| DELETE | `/ai/consent` | withdraw (immediate, audited) |
+| POST | `/documents/{id}/extract` | 202: queue a run on the CV's current version (returns the in-flight run if there is one). 409 `AI_NOT_CONFIGURED`, `CONSENT_REQUIRED`, `AI_BUDGET_EXCEEDED`, `TEXT_NOT_READY`, `EXTRACTION_ACTIVE`; 422 `EXTRACTION_NOT_CV` |
+| GET | `/extraction-runs?document_id=&limit=` | runs, newest first: `status` (`queued`/`running`/`done`/`failed`), `proposed_count`, `dropped_count`, `error` |
+
+A run's progress arrives as `extraction.status` events; its results are ordinary suggestions.
+Failure reasons: `no_consent`, `budget_exceeded`, `refused`, `too_long`, `invalid_output`,
+`provider_unavailable`, `not_configured`, `text_unavailable`, `stale`, `internal`.
 
 ### Jobs & matching
 | Method | Path | Purpose |

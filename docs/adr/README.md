@@ -14,3 +14,4 @@ Format: Context · Decision · Alternatives · Consequences. Status: Proposed �
 | [0008](0008-sign-in-with-google.md) | Sign in with Google without email-based account linking | Accepted |
 | [0009](0009-knowledge-facts-as-validated-json.md) | Professional facts in one table, validated per kind | Accepted |
 | [0010](0010-document-storage-and-processing.md) | Uploaded documents on a local volume, scanned and parsed in isolation | Accepted |
+| [0011](0011-ai-cv-extraction.md) | Reading CVs with Claude: consent, grounded quotes, suggestions only, per-user budget | Accepted |

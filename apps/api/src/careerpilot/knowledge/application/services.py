@@ -48,6 +48,9 @@ from careerpilot.shared.ids import uuid7
 USER = "user"
 
 
+_PLACEHOLDER_ID = UUID(int=0)  # stands in for a not-yet-created experience in validation
+
+
 @dataclass(frozen=True, slots=True)
 class KnowledgeRepos:
     facts: Callable[[Tx], FactRepository]
@@ -55,6 +58,35 @@ class KnowledgeRepos:
     preferences: Callable[[Tx], DocumentStore]
     revisions: Callable[[Tx], RevisionLog]
     suggestions: Callable[[Tx], SuggestionRepository]
+
+
+@dataclass(frozen=True, slots=True)
+class NewSuggestion:
+    """What an agent proposes (see KnowledgeService.propose_many)."""
+
+    kind: FactKind
+    data: dict[str, Any]
+    origin: Origin
+    reason: str
+    target_id: UUID | None = None  # a change to this fact, rather than a new one
+    parent_suggestion_id: UUID | None = None  # an achievement under a pending experience
+    children: tuple["NewSuggestion", ...] = ()  # achievements under this new experience
+
+
+def _check_shape(item: NewSuggestion) -> None:
+    if item.parent_suggestion_id is not None and (
+        item.kind is not FactKind.ACHIEVEMENT or item.target_id is not None
+    ):
+        raise ValueError("only new achievements hang off a suggestion")
+
+
+def _proposed(kind: FactKind, data: dict[str, Any], *, linked_later: bool) -> dict[str, Any]:
+    """Validated data. An achievement linked later is checked as if attached, stored without."""
+    if not linked_later:
+        return parse_fields(kind, data).model_dump(mode="json")
+    unlinked = {k: v for k, v in data.items() if k != "experience_id"}
+    fields = parse_fields(kind, {**unlinked, "experience_id": str(_PLACEHOLDER_ID)})
+    return {k: v for k, v in fields.model_dump(mode="json").items() if k != "experience_id"}
 
 
 @dataclass(slots=True)
@@ -167,28 +199,67 @@ class KnowledgeService:
         reason: str,
         actor: str,
         target_id: UUID | None = None,
+        parent_suggestion_id: UUID | None = None,
     ) -> Suggestion:
-        """An agent proposes a new fact, or a change to one; the user decides."""
+        """An agent proposes a new fact, or a change to one; the user decides.
+
+        With `parent_suggestion_id`, an achievement is proposed under a suggested (not yet
+        accepted) experience: it is validated as if attached, and stored without the link.
+        """
+        item = NewSuggestion(kind, data, origin, reason, target_id, parent_suggestion_id)
+        return (await self.propose_many(user_id, [item], actor=actor))[0]
+
+    async def propose_many(
+        self, user_id: UUID, items: list["NewSuggestion"], *, actor: str
+    ) -> list[Suggestion]:
+        """Several suggestions in one transaction: all are stored, or none.
+
+        A new experience may carry `children` (its achievements), proposed under it.
+        """
         if not is_agent(ensure_actor(actor)):
             raise ValueError("only agents make suggestions")
-        fields = parse_fields(kind, data)
+        for item in items:
+            _check_shape(item)
+            for child in item.children:
+                if item.kind is not FactKind.EXPERIENCE or item.target_id is not None:
+                    raise ValueError("only a new experience carries achievements")
+                if child.kind is not FactKind.ACHIEVEMENT or child.children:
+                    raise ValueError("an experience carries achievements only")
+        created: list[Suggestion] = []
         async with self.tx(user_id) as tx:
-            if target_id is not None:
-                await self._load(tx, target_id, kind)
-            suggestion = Suggestion(
-                id=uuid7(),
-                user_id=user_id,
-                kind=kind,
-                target_id=target_id,
-                proposed=fields.model_dump(mode="json"),
-                reason=reason[:500],
-                origin=origin,
-                created_by=actor,
-                status=SuggestionStatus.PENDING,
-                created_at=self.clock(),
-            )
-            await self.repos.suggestions(tx).add(suggestion)
-        return suggestion
+            repo = self.repos.suggestions(tx)
+            for item in items:
+                if item.parent_suggestion_id is not None:
+                    parent = await self._suggestion(tx, item.parent_suggestion_id)
+                    if parent.kind is not FactKind.EXPERIENCE or parent.target_id is not None:
+                        raise ValueError("an achievement's parent suggestion is a new experience")
+                if item.target_id is not None:
+                    await self._load(tx, item.target_id, item.kind)
+                head = self._suggestion_from(user_id, item, actor, item.parent_suggestion_id)
+                await repo.add(head)
+                created.append(head)
+                for child in item.children:
+                    suggestion = self._suggestion_from(user_id, child, actor, head.id)
+                    await repo.add(suggestion)
+                    created.append(suggestion)
+        return created
+
+    def _suggestion_from(
+        self, user_id: UUID, item: "NewSuggestion", actor: str, parent_id: UUID | None
+    ) -> Suggestion:
+        return Suggestion(
+            id=uuid7(),
+            user_id=user_id,
+            kind=item.kind,
+            target_id=item.target_id,
+            proposed=_proposed(item.kind, item.data, linked_later=parent_id is not None),
+            reason=item.reason[:500],
+            origin=item.origin,
+            created_by=actor,
+            status=SuggestionStatus.PENDING,
+            created_at=self.clock(),
+            parent_suggestion_id=parent_id,
+        )
 
     async def agent_update(
         self, user_id: UUID, fact_id: UUID, data: dict[str, Any], *, origin: Origin, actor: str
@@ -224,9 +295,16 @@ class KnowledgeService:
                 raise ConflictError(
                     "This suggestion was already decided", code="SUGGESTION_DECIDED"
                 )
-            fields = parse_fields(
-                suggestion.kind, edited if edited is not None else suggestion.proposed
-            )
+            data = dict(edited if edited is not None else suggestion.proposed)
+            if suggestion.parent_suggestion_id is not None:
+                parent = await self._suggestion(tx, suggestion.parent_suggestion_id)
+                if parent.status is not SuggestionStatus.ACCEPTED or parent.fact_id is None:
+                    raise ConflictError(
+                        "Accept the experience this achievement belongs to first",
+                        code="SUGGESTION_PARENT_PENDING",
+                    )
+                data["experience_id"] = str(parent.fact_id)
+            fields = parse_fields(suggestion.kind, data)
             now = self.clock()
             origin = accepted_origin(suggestion, now)
             reason = f"suggestion {suggestion.id} accepted"
@@ -250,11 +328,17 @@ class KnowledgeService:
     async def reject_suggestion(self, user_id: UUID, suggestion_id: UUID) -> Suggestion:
         async with self.tx(user_id) as tx:
             suggestion = await self._suggestion(tx, suggestion_id)
-            decided = suggestion.decide(SuggestionStatus.REJECTED, self.clock())
+            now = self.clock()
+            decided = suggestion.decide(SuggestionStatus.REJECTED, now)
             if not await self.repos.suggestions(tx).save_decision(decided):
                 raise ConflictError(
                     "This suggestion was already decided", code="SUGGESTION_DECIDED"
                 )
+            # Rejecting a suggested experience rejects the achievements proposed under it.
+            repo = self.repos.suggestions(tx)
+            for child in await repo.list_suggestions(SuggestionStatus.PENDING):
+                if child.parent_suggestion_id == suggestion.id:
+                    await repo.save_decision(child.decide(SuggestionStatus.REJECTED, now))
             return decided
 
     # --- helpers -------------------------------------------------------------------------

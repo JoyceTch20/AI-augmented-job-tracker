@@ -7,6 +7,7 @@ from fastapi import FastAPI
 
 from careerpilot.bootstrap import Container, build_container
 from careerpilot.documents.api.router import router as documents_router
+from careerpilot.extraction.api.router import router as extraction_router
 from careerpilot.governance.api.router import router as governance_router
 from careerpilot.identity.api.authenticator import SessionAuthenticator
 from careerpilot.identity.api.router import router as identity_router
@@ -53,6 +54,7 @@ def create_app(settings: Settings | None = None, container: Container | None = N
     app.state.workflows = container.workflows
     app.state.knowledge = container.knowledge
     app.state.documents = container.documents
+    app.state.extraction = container.extraction
     app.state.authenticator = SessionAuthenticator(container.auth)
 
     register_problem_handlers(app)
@@ -64,6 +66,7 @@ def create_app(settings: Settings | None = None, container: Container | None = N
         orchestration_router,
         knowledge_router,
         documents_router,
+        extraction_router,
     ):
         app.include_router(router, prefix=API_PREFIX)
     return app

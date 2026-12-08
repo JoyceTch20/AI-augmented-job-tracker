@@ -82,3 +82,4 @@ class FactSuggestionRow(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     fact_id: Mapped[UUID | None]
+    parent_suggestion_id: Mapped[UUID | None]

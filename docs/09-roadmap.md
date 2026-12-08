@@ -37,7 +37,7 @@ gantt
 **Exit:** two users can sign up, and the cross-tenant test passes; an approval round-trip works in a dummy workflow.
 
 ## Phase 1: Profile & professional knowledge (FR-01)
-Part A done (see [phase-1 report](phases/phase-1-report.md)): facts, profile and preferences with provenance and history; documents with scan and text extraction; web pages. Part B: LLM extraction to suggestions, review UI, onboarding. Embeddings moved to Phase 3 (ADR-0009).
+Built (see [phase-1 report](phases/phase-1-report.md)). Part A: facts, profile and preferences with provenance and history; documents with scan and text extraction; web pages. Part B: Claude extraction to grounded suggestions with consent and a per-user budget (ADR-0011), review UI, onboarding checklist. Embeddings moved to Phase 3 (ADR-0009). **Exit criterion still open:** extraction from a real CV with a real Claude call, which needs an API key.
 - Profile/preferences/fact CRUD with provenance mixin and `fact_revisions`.
 - Uploads (S3 port, ClamAV, type sniffing), document versions.
 - CV text extraction (PDF/DOCX/TEX) → LLM structured extraction → `fact_suggestions` → review UI.

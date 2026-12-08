@@ -24,6 +24,7 @@ dependencies = [
   "python-docx>=1.2",
   "pylatexenc>=2.10",
   "python-multipart>=0.0.20",
+  "anthropic>=2.18,<3",
 ]
 
 [dependency-groups]
@@ -88,6 +89,7 @@ containers = [
   "careerpilot.orchestration",
   "careerpilot.knowledge",
   "careerpilot.documents",
+  "careerpilot.extraction",
 ]
 
 [[tool.importlinter.contracts]]
@@ -99,6 +101,7 @@ source_modules = [
   "careerpilot.orchestration.domain",
   "careerpilot.knowledge.domain",
   "careerpilot.documents.domain",
+  "careerpilot.extraction.domain",
 ]
 forbidden_modules = ["fastapi", "sqlalchemy", "asyncpg", "starlette", "langgraph", "procrastinate", "careerpilot.shared.infrastructure"]
 
@@ -111,6 +114,7 @@ source_modules = [
   "careerpilot.orchestration.application",
   "careerpilot.knowledge.application",
   "careerpilot.documents.application",
+  "careerpilot.extraction.application",
 ]
 forbidden_modules = ["fastapi", "sqlalchemy", "asyncpg", "starlette", "langgraph", "procrastinate", "psycopg"]
 
@@ -151,3 +155,32 @@ name = "Documents depends only on shared and governance (audit)"
 type = "forbidden"
 source_modules = ["careerpilot.documents"]
 forbidden_modules = ["careerpilot.identity", "careerpilot.knowledge", "careerpilot.orchestration"]
+
+[[tool.importlinter.contracts]]
+name = "Only the composition root uses extraction (no module depends on the AI layer)"
+type = "forbidden"
+source_modules = [
+  "careerpilot.identity",
+  "careerpilot.governance",
+  "careerpilot.orchestration",
+  "careerpilot.knowledge",
+  "careerpilot.documents",
+  "careerpilot.shared",
+]
+forbidden_modules = ["careerpilot.extraction"]
+
+[[tool.importlinter.contracts]]
+name = "The Anthropic SDK stays inside extraction infrastructure"
+type = "forbidden"
+source_modules = [
+  "careerpilot.identity",
+  "careerpilot.governance",
+  "careerpilot.orchestration",
+  "careerpilot.knowledge",
+  "careerpilot.documents",
+  "careerpilot.shared",
+  "careerpilot.extraction.domain",
+  "careerpilot.extraction.application",
+  "careerpilot.extraction.api",
+]
+forbidden_modules = ["anthropic"]

@@ -31,6 +31,9 @@ class Suggestion:
     created_at: datetime
     decided_at: datetime | None = None
     fact_id: UUID | None = None  # the fact created or updated on acceptance
+    # An achievement found under a new experience hangs off that experience's suggestion; its
+    # `proposed` has no experience_id until the parent is accepted.
+    parent_suggestion_id: UUID | None = None
 
     def __post_init__(self) -> None:
         if self.origin.provenance not in MACHINE:

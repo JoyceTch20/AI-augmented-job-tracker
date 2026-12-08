@@ -1,9 +1,12 @@
 """Test doubles for external systems."""
 
+from dataclasses import dataclass
 from urllib.parse import urlencode
 
 from careerpilot.documents.application.ports import ScannerUnavailableError
 from careerpilot.documents.domain.documents import ScanResult, ScanStatus
+from careerpilot.extraction.application.ports import ExtractorError
+from careerpilot.extraction.domain.model import Candidate, LlmUsage
 from careerpilot.identity.application.services import pkce_challenge
 from careerpilot.identity.domain.model import ExternalIdentity
 from careerpilot.shared.errors import AuthenticationError
@@ -56,3 +59,29 @@ class FakeScanner:
         if EICAR_MARKER in content:
             return ScanResult(ScanStatus.INFECTED, "fake", "Test.Marker")
         return ScanResult(ScanStatus.CLEAN, "fake")
+
+
+class FakeFactExtractor:
+    """Stands in for Claude: returns preset candidates, or raises a preset error."""
+
+    model = "claude-opus-5-5"
+    max_output_tokens = 16_000
+
+    def __init__(self, candidates: list[Candidate] | None = None) -> None:
+        self.candidates = candidates or []
+        self.error: ExtractorError | None = None
+        self.texts: list[str] = []
+
+    async def extract(self, cv_text: str) -> "FakeExtraction":
+        self.texts.append(cv_text)
+        if self.error is not None:
+            raise self.error
+        return FakeExtraction(
+            list(self.candidates), LlmUsage(self.model, input_tokens=3_000, output_tokens=1_000)
+        )
+
+
+@dataclass(frozen=True)
+class FakeExtraction:
+    candidates: list[Candidate]
+    usage: LlmUsage

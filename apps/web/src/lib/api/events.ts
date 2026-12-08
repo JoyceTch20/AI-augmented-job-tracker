@@ -10,12 +10,14 @@ export type StreamState = "connecting" | "open" | "reconnecting";
 
 const MAX_EVENTS = 20;
 /** Event types the stream listens to (named SSE events). */
-export const LIVE_TYPES = ["run.status", "document.status"] as const;
+export const LIVE_TYPES = ["run.status", "document.status", "extraction.status"] as const;
 
 /** Apply one server event to the client cache. Exported for tests. */
 export function invalidationsFor(type: string): readonly (readonly string[])[] {
   if (type === "run.status") return [keys.runs, ["approvals"]];
   if (type === "document.status") return [["documents"]];
+  // A finished extraction brings new suggestions and changes this month's AI spending.
+  if (type === "extraction.status") return [["extraction-runs"], ["suggestions"], ["ai-status"]];
   return [];
 }
 

@@ -111,6 +111,64 @@
         "title": "ActivityOut",
         "type": "object"
       },
+      "AiStatusOut": {
+        "properties": {
+          "budget_usd": {
+            "title": "Budget Usd",
+            "type": "number"
+          },
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "consent": {
+            "title": "Consent",
+            "type": "boolean"
+          },
+          "consent_granted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consent Granted At"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "notice_version": {
+            "title": "Notice Version",
+            "type": "string"
+          },
+          "spent_usd": {
+            "title": "Spent Usd",
+            "type": "number"
+          }
+        },
+        "required": [
+          "configured",
+          "model",
+          "notice_version",
+          "consent",
+          "consent_granted_at",
+          "spent_usd",
+          "budget_usd"
+        ],
+        "title": "AiStatusOut",
+        "type": "object"
+      },
       "ApprovalDecision": {
         "enum": [
           "approve",
@@ -455,6 +513,20 @@
           "data"
         ],
         "title": "CertificationOut",
+        "type": "object"
+      },
+      "ConsentIn": {
+        "properties": {
+          "notice_version": {
+            "maxLength": 20,
+            "title": "Notice Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "notice_version"
+        ],
+        "title": "ConsentIn",
         "type": "object"
       },
       "ContractType": {
@@ -816,6 +888,87 @@
         ],
         "title": "ExperienceOut",
         "type": "object"
+      },
+      "ExtractionRunOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "document_id": {
+            "format": "uuid",
+            "title": "Document Id",
+            "type": "string"
+          },
+          "dropped_count": {
+            "title": "Dropped Count",
+            "type": "integer"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "proposed_count": {
+            "title": "Proposed Count",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ExtractionStatus"
+          },
+          "version_id": {
+            "format": "uuid",
+            "title": "Version Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "document_id",
+          "version_id",
+          "status",
+          "proposed_count",
+          "dropped_count",
+          "error",
+          "created_at",
+          "finished_at"
+        ],
+        "title": "ExtractionRunOut",
+        "type": "object"
+      },
+      "ExtractionStatus": {
+        "enum": [
+          "queued",
+          "running",
+          "done",
+          "failed"
+        ],
+        "title": "ExtractionStatus",
+        "type": "string"
       },
       "FactKind": {
         "enum": [
@@ -2249,6 +2402,18 @@
           "kind": {
             "$ref": "#/components/schemas/FactKind"
           },
+          "parent_suggestion_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Suggestion Id"
+          },
           "proposed": {
             "additionalProperties": true,
             "title": "Proposed",
@@ -2315,7 +2480,8 @@
           "status",
           "created_at",
           "decided_at",
-          "fact_id"
+          "fact_id",
+          "parent_suggestion_id"
         ],
         "title": "SuggestionOut",
         "type": "object"
@@ -2539,6 +2705,87 @@
         "summary": "Activity",
         "tags": [
           "runs"
+        ]
+      }
+    },
+    "/api/v1/ai/consent": {
+      "delete": {
+        "operationId": "withdraw_consent_api_v1_ai_consent_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Withdraw Consent",
+        "tags": [
+          "ai"
+        ]
+      },
+      "put": {
+        "operationId": "grant_consent_api_v1_ai_consent_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Grant Consent",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/ai/status": {
+      "get": {
+        "operationId": "ai_status_api_v1_ai_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Ai Status",
+        "tags": [
+          "ai"
         ]
       }
     },
@@ -3144,6 +3391,49 @@
         ]
       }
     },
+    "/api/v1/documents/{document_id}/extract": {
+      "post": {
+        "operationId": "start_extraction_api_v1_documents__document_id__extract_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Document Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtractionRunOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Extraction",
+        "tags": [
+          "ai"
+        ]
+      }
+    },
     "/api/v1/documents/{document_id}/versions": {
       "post": {
         "operationId": "upload_version_api_v1_documents__document_id__versions_post",
@@ -3356,6 +3646,72 @@
         "summary": "Stream Events",
         "tags": [
           "runs"
+        ]
+      }
+    },
+    "/api/v1/extraction-runs": {
+      "get": {
+        "operationId": "list_runs_api_v1_extraction_runs_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "document_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Document Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ExtractionRunOut"
+                  },
+                  "title": "Response List Runs Api V1 Extraction Runs Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Runs",
+        "tags": [
+          "ai"
         ]
       }
     },

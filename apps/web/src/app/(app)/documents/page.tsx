@@ -2,6 +2,7 @@
 
 import { useRef, useState, type FormEvent } from "react";
 
+import { AiPanel, ExtractAction } from "@/components/documents/ai-extract";
 import { DocumentStatus } from "@/components/documents/document-status";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -41,6 +42,7 @@ export default function DocumentsPage() {
       <Card>
         <UploadForm />
       </Card>
+      <AiPanel />
       {documents.isPending && <p className="text-sm text-slate-500">Loading…</p>}
       {documents.data?.length === 0 && <p className="text-sm text-slate-500">No documents yet.</p>}
       <ul className="space-y-3">
@@ -191,6 +193,7 @@ function DocumentCard({ document: d }: { document: DocumentItem }) {
           </Button>
         </div>
       </div>
+      <ExtractAction document={d} />
       {(newVersion.error || remove.error) && (
         <p role="alert" className="text-sm text-red-700">
           {describeError(newVersion.error ?? remove.error)}

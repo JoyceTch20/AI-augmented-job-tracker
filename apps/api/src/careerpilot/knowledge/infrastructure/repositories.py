@@ -229,6 +229,7 @@ def _to_suggestion(r: FactSuggestionRow) -> Suggestion:
         created_at=r.created_at,
         decided_at=r.decided_at,
         fact_id=r.fact_id,
+        parent_suggestion_id=r.parent_suggestion_id,
     )
 
 
@@ -248,6 +249,7 @@ class SqlSuggestionRepository:
                 created_by=s.created_by,
                 status=s.status.value,
                 created_at=s.created_at,
+                parent_suggestion_id=s.parent_suggestion_id,
                 **_origin_values(s.origin),
             )
         )

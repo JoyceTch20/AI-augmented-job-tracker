@@ -127,6 +127,7 @@ class SuggestionOut(BaseModel):
     created_at: datetime
     decided_at: datetime | None
     fact_id: UUID | None
+    parent_suggestion_id: UUID | None
 
 
 def suggestion_out(s: Suggestion) -> SuggestionOut:
@@ -145,6 +146,7 @@ def suggestion_out(s: Suggestion) -> SuggestionOut:
         created_at=s.created_at,
         decided_at=s.decided_at,
         fact_id=s.fact_id,
+        parent_suggestion_id=s.parent_suggestion_id,
     )
 
 

@@ -102,7 +102,8 @@ Caps and gates are checked before an approval is requested, so the user is never
 4. **Tool allowlists per agent** enforced by a wrapper that raises on any non-allowlisted tool, independent of the prompt.
 5. **Injection scanning** (`scan_untrusted_text`) flags suspicious content for UI display and logging. It's heuristic, not relied on for safety.
 6. **Output filters:** generated text is checked for URLs/emails/phone numbers not present in the knowledge base or posting.
-7. **Data sent to LLM providers:** a provider with no training on API data, and a DPA. Prompt/response bodies are not stored by default (only metadata in `llm_calls`); debug capture is opt-in per user and time-limited.
+7. **As built (Phase 1, CV extraction; ADR-0011):** the CV goes in a delimited block with an instruction to treat it as data; the call has no tools and a JSON-schema output; every item must quote the CV verbatim and items whose quote is not in the text, or whose fields fail validation, are dropped; survivors are suggestions the user accepts or rejects. Consent is required (checked on request and again in the worker) and the per-user monthly budget is enforced from `llm_calls`.
+8. **Data sent to LLM providers:** a provider with no training on API data, and a DPA. Prompt/response bodies are not stored by default (only metadata in `llm_calls`); debug capture is opt-in per user and time-limited.
 
 ## 6. File handling
 As built in Phase 1 ([ADR-0010](adr/0010-document-storage-and-processing.md)):
@@ -145,6 +146,7 @@ As built in Phase 1 ([ADR-0010](adr/0010-document-storage-and-processing.md)):
 - Data subject rights: export (JSON + original files), deletion, rectification (all editable).
 - Third-party personal data (contacts, P2): legitimate-interest assessment, per-user scope, minimisation, retention, opt-out handling (suppression list).
 - Logs: user ids hashed; no CV content, emails or tokens in logs (structlog redaction processor + tests).
+- AI processing (Phase 1): explicit, versioned, withdrawable consent before any CV text is sent to the AI provider, and only on the user's click. Operators must check the provider's terms (no training on API data, DPA, retention) before production; the in-app notice states only what the app itself does.
 
 ## 10. Security engineering process
 - CI: `ruff` security rules (bandit set), `pip-audit`, `pnpm audit`, `gitleaks`, Trivy image scan, CodeQL.

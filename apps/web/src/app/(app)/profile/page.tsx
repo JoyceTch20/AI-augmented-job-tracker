@@ -30,7 +30,7 @@ export default function ProfilePage() {
         <SectionTitle title="About you" entity="profile" />
         {profile.data ? <ProfileForm initial={profile.data} /> : <p className="text-sm text-slate-500">Loading…</p>}
       </Card>
-      <Card className="space-y-4">
+      <Card id="preferences" className="scroll-mt-20 space-y-4">
         <SectionTitle title="What you are looking for" entity="preferences" />
         {preferences.data ? <PreferencesForm initial={preferences.data} /> : <p className="text-sm text-slate-500">Loading…</p>}
       </Card>

@@ -44,6 +44,10 @@ services:
       # Uploaded files: a volume shared by api (writes) and worker (scans, extracts text).
       CP_STORAGE_DIR: /data/storage
       CP_CLAMAV_HOST: clamav
+      # AI extraction (off when empty). The worker makes the call; the API only checks it is set.
+      CP_ANTHROPIC_API_KEY: ${CP_ANTHROPIC_API_KEY:-}
+      CP_LLM_MODEL: ${CP_LLM_MODEL:-claude-opus-5-5}
+      CP_LLM_MONTHLY_BUDGET_USD: ${CP_LLM_MONTHLY_BUDGET_USD:-5}
       # Trust X-Forwarded-For only from containers on the internal network (the web BFF), so
       # per-IP rate limits see the real client. The edge proxy must append the client IP.
       FORWARDED_ALLOW_IPS: 172.28.0.0/24

@@ -1,10 +1,10 @@
 # Phase 1 report: Profile & professional knowledge
 
-> Date: 2026-12-07 · Branch `phase-1/profile-knowledge` · Status: **part A done (no AI). Part B not started.**
+> Dates: 2026-12-07 (part A), 2026-12-08 (part B) · Branch `phase-1/profile-knowledge` · Status: **done. AI extraction is tested with a stand-in for Claude; a real Claude call has not been made (no key configured).**
 
 Phase 1 is split in two.
-- **Part A** (this report) builds what the AI will write into: the knowledge base, documents, text extraction, and the pages to see and edit all of it.
-- **Part B** adds Claude extraction from CVs into suggestions, the review flow, onboarding and the LLM budget. It needs an Anthropic API key, which you put in `apps/api/.env` yourself; it should never go in the chat.
+- **Part A** builds what the AI will write into: the knowledge base, documents, text extraction, and the pages to see and edit all of it.
+- **Part B** adds Claude extraction from CVs into suggestions, the review flow, onboarding and the LLM budget (see "Part B" below).
 
 ## What was built
 
@@ -116,14 +116,47 @@ Phase 1 is split in two.
 - The language list in the form covers 12 common languages. The API accepts any ISO 639-1 code.
 - Deleting an account does not yet delete its stored files (retention work, Phase 9).
 
-## Part B (next)
-- **LLM extraction.** Claude reads a CV's extracted text and proposes facts as suggestions, each with the exact quote it came from and a confidence.
-  - Every quote is checked against the text; a fact without a matching quote is dropped.
-  - Explicit consent is needed before any document is sent to the AI (GDPR).
-  - An `llm_calls` table tracks usage against a per-user budget.
-- **Review.** Accept, edit-then-accept, or reject on the Background page. The list is already built.
-- **Onboarding stepper:** profile, then CV upload, then review.
-- **What I need from you:** an Anthropic API key in `apps/api/.env` (`CP_ANTHROPIC_API_KEY=...`), added yourself, not pasted in the chat.
+## Part B: AI extraction ([ADR-0011](../adr/0011-ai-cv-extraction.md))
+
+### What was built
+- **Backend module `extraction`** (domain, application, infrastructure, api):
+  - Consent (`ai_consents`, versioned notice), call log and budget (`llm_calls`, append-only), runs (`extraction_runs`, one active per version). Migration `0007`.
+  - `ClaudeFactExtractor`: one `messages.create` call to `claude-opus-5-5` with a JSON-schema output, server-side fallbacks, the CV in a delimited block, no tools. Refusals, cut-off replies, invalid output, auth and network errors map to clear run errors, with billed tokens recorded.
+  - Grounding: an item survives only if its quote is in the CV text and its fields validate. Known facts and pending suggestions are not proposed again.
+  - Suggestions are stored in one transaction (`KnowledgeService.propose_many`). Achievements hang off their experience's suggestion and wait for it.
+  - Two new import-linter contracts: nothing but the composition root depends on extraction; the Anthropic SDK stays in its infrastructure.
+- **Web:**
+  - Documents: the AI notice and "I agree", then "Find facts with AI" on each CV, with live status (`extraction.status` events), spending this month, and "Withdraw agreement". When the server has no key, a plain note says AI is off.
+  - Background: suggestions grouped under their experience, with the CV passage, an "Unsure" flag under 60% confidence, and Accept / Edit (then accept) / Reject. An achievement's Accept is disabled until its experience is accepted.
+  - Dashboard: a "Getting started" checklist (profile, CV, review facts, preferences) computed from existing data. The planned `/onboarding` endpoints were not needed.
+
+### Verification (part B)
+| Check | Result |
+|---|---|
+| Backend tests (PostgreSQL 16, RLS role) | **222 passed** (31 new) |
+| `ruff`, `mypy --strict` (112 files), `import-linter` | clean, **10 contracts** kept |
+| Web: `tsc`, `eslint`, `vitest` (**44 tests**), `next build` | clean |
+| Dev database migrated to `0007` | done |
+
+**New tests cover:**
+- **Flow:** consent required, outdated notice refused, consent withdrawn before the worker runs (nothing sent), not configured, non-CV refused, budget refused, in-flight run returned instead of a second one.
+- **Grounding:** an item quoting text not in the CV and an invalid language code are dropped; an en dash in a quote still matches the CV's hyphen.
+- **Review:** the achievement waits for its experience; edited acceptance keeps the link and the quote; a second run proposes nothing already known.
+- **Billing:** the call is logged with its cost ($0.032 for 3k in / 1k out); a refusal is still billed and recorded.
+- **Claude adapter**, against a mocked HTTP API: model, `max_tokens`, `fallbacks: "default"` with its beta header, effort, JSON-schema format, the system prompt and the `<cv>` wrapping; refusal, truncation, invalid output, 401, 529, 400 and connection failure.
+- **Security:** AI tables hidden from other users and with no tenant set; `llm_calls` cannot be updated or deleted by the app role; a raw insert cannot hang a suggestion off another user's suggestion or start a run on another user's document.
+
+**Browser check** (real API, worker, web and Postgres; no request sent to Anthropic):
+- With the API's AI address pointed at a closed local port: "I agree", then "Find facts with AI". The worker failed to connect, the run ended as failed, and the page updated live with "The AI service is unavailable. Try again later."
+- With the test extractor in place of Claude, through the real service and database: a run proposed 3 suggestions and dropped 1 invented item. On the Background page the achievement showed under its experience, disabled until the experience was accepted. I edited the experience's title and accepted it; the achievement then became acceptable and landed under it. Both show "Confirmed by you".
+- Dashboard: the checklist showed the right steps done and to do.
+
+### Not verified (part B)
+- **A real Claude call.** No API key is configured here. The request shape is tested against a mock built from the SDK, but the first real run may need small fixes, and the quality of the extraction on real CVs is unmeasured. Next step once a key is in place: run it on a few real CVs and look at what is dropped and why.
+- The cost estimate uses the list prices in `extraction/domain/model.py`. If a fallback model serves a request, the cost is computed with that model's price only when it is in the table; otherwise the most expensive known price is used.
+
+### What I need from you
+To use AI extraction, add `CP_ANTHROPIC_API_KEY=...` to `apps/api/.env` yourself, not in the chat, then restart the API and the worker. Optional: `CP_LLM_MONTHLY_BUDGET_USD` (default 5).
 
 ## How to run locally
 See the README "Development" section. ClamAV is optional locally: without `CP_CLAMAV_HOST` uploads are marked "not virus-scanned".

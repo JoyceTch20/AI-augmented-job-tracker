@@ -23,6 +23,14 @@ from careerpilot.documents.infrastructure.repositories import SqlDocumentReposit
 from careerpilot.documents.infrastructure.scanner import ClamdScanner, NoScanner
 from careerpilot.documents.infrastructure.storage import FilesystemStorage
 from careerpilot.documents.infrastructure.text_extraction import SubprocessTextExtractor
+from careerpilot.extraction.application.ports import FactExtractor
+from careerpilot.extraction.application.services import ExtractionRepos, ExtractionService
+from careerpilot.extraction.infrastructure.claude import ClaudeFactExtractor
+from careerpilot.extraction.infrastructure.queue import (
+    EXTRACTION_SERVICE_KEY,
+    register_extraction_tasks,
+)
+from careerpilot.extraction.infrastructure.repositories import SqlExtractionRepository
 from careerpilot.governance.application.services import GovernanceService
 from careerpilot.governance.infrastructure.repositories import (
     SQL_GOVERNANCE_REPOS,
@@ -64,6 +72,7 @@ class Container:
     governance: GovernanceService
     knowledge: KnowledgeService
     documents: DocumentService
+    extraction: ExtractionService
     workflows: WorkflowService
     queue_app: procrastinate.App
     checkpoint_pool: AsyncConnectionPool[AsyncConnection[DictRow]]
@@ -84,7 +93,11 @@ class Container:
     async def run_worker(self, **options: object) -> None:
         """Process queued jobs (blocks unless wait=False)."""
         await self.queue_app.run_worker_async(
-            additional_context={SERVICE_KEY: self.workflows, DOCUMENT_SERVICE_KEY: self.documents},
+            additional_context={
+                SERVICE_KEY: self.workflows,
+                DOCUMENT_SERVICE_KEY: self.documents,
+                EXTRACTION_SERVICE_KEY: self.extraction,
+            },
             **options,  # type: ignore[arg-type]
         )
 
@@ -115,6 +128,19 @@ def _scanner(settings: Settings) -> MalwareScanner:
     return NoScanner()
 
 
+def _fact_extractor(settings: Settings) -> FactExtractor | None:
+    key = settings.anthropic_api_key
+    if key is None or not key.get_secret_value():
+        get_logger("bootstrap").info("ai_disabled", reason="CP_ANTHROPIC_API_KEY is not set")
+        return None
+    return ClaudeFactExtractor(
+        api_key=key.get_secret_value(), model=settings.llm_model, effort=settings.llm_effort
+    )
+
+
+_NO_EXTRACTOR = object()
+
+
 def build_container(
     settings: Settings,
     *,
@@ -122,6 +148,7 @@ def build_container(
     oidc_providers: Mapping[str, OidcProvider] | None = None,
     scanner: MalwareScanner | None = None,
     extractor: TextExtractor | None = None,
+    fact_extractor: FactExtractor | object | None = _NO_EXTRACTOR,
 ) -> Container:
     db = Database(settings.database_url)
     # Outbound HTTP: no redirects followed, bounded timeouts (callers may tighten further).
@@ -154,6 +181,7 @@ def build_container(
         queue_connector or procrastinate.PsycopgConnector(conninfo=libpq_url(settings.database_url))
     )
     register_document_tasks(queue_app)
+    register_extraction_tasks(queue_app)
     checkpoint_pool: AsyncConnectionPool[AsyncConnection[DictRow]] = AsyncConnectionPool(
         libpq_url(settings.database_url),
         open=False,
@@ -174,24 +202,44 @@ def build_container(
         engine=engine,
     )
     governance.decision_listeners.append(workflows.on_approval_decided)
+    knowledge = KnowledgeService(tx=db.transaction, repos=SQL_KNOWLEDGE_REPOS)
+    documents = DocumentService(
+        tx=db.transaction,
+        repos=DocumentRepos(
+            documents=lambda tx: SqlDocumentRepository(_session(tx)),
+            events=lambda tx: SqlActivityFeed(_session(tx)),
+            audit=lambda tx: SqlAuditLog(_session(tx)),
+        ),
+        storage=FilesystemStorage(settings.storage_dir),
+        scanner=scanner or _scanner(settings),
+        extractor=extractor or SubprocessTextExtractor(),
+        queue=ProcrastinateQueue(queue_app),
+    )
+    extraction = ExtractionService(
+        tx=db.transaction,
+        repos=ExtractionRepos(
+            runs=lambda tx: SqlExtractionRepository(_session(tx)),
+            events=lambda tx: SqlActivityFeed(_session(tx)),
+            audit=lambda tx: SqlAuditLog(_session(tx)),
+        ),
+        documents=documents,
+        knowledge=knowledge,
+        extractor=(
+            _fact_extractor(settings)
+            if fact_extractor is _NO_EXTRACTOR
+            else cast(FactExtractor | None, fact_extractor)
+        ),
+        queue=ProcrastinateQueue(queue_app),
+        monthly_budget_microusd=round(settings.llm_monthly_budget_usd * 1_000_000),
+    )
     return Container(
         settings=settings,
         db=db,
         auth=auth,
         governance=governance,
-        knowledge=KnowledgeService(tx=db.transaction, repos=SQL_KNOWLEDGE_REPOS),
-        documents=DocumentService(
-            tx=db.transaction,
-            repos=DocumentRepos(
-                documents=lambda tx: SqlDocumentRepository(_session(tx)),
-                events=lambda tx: SqlActivityFeed(_session(tx)),
-                audit=lambda tx: SqlAuditLog(_session(tx)),
-            ),
-            storage=FilesystemStorage(settings.storage_dir),
-            scanner=scanner or _scanner(settings),
-            extractor=extractor or SubprocessTextExtractor(),
-            queue=ProcrastinateQueue(queue_app),
-        ),
+        knowledge=knowledge,
+        documents=documents,
+        extraction=extraction,
         workflows=workflows,
         queue_app=queue_app,
         checkpoint_pool=checkpoint_pool,
