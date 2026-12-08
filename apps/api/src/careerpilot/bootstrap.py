@@ -43,6 +43,11 @@ from careerpilot.identity.application.services import AuthService
 from careerpilot.identity.domain.model import LockoutPolicy, SessionPolicy
 from careerpilot.identity.infrastructure.google import GoogleOidcProvider
 from careerpilot.identity.infrastructure.repositories import SQL_IDENTITY_REPOS, Argon2Hasher
+from careerpilot.jobs.application.services import JobRepos, JobsService
+from careerpilot.jobs.infrastructure.http import public_client
+from careerpilot.jobs.infrastructure.queue import JOBS_SERVICE_KEY, register_job_tasks
+from careerpilot.jobs.infrastructure.repositories import SqlDueUsers, SqlJobRepository
+from careerpilot.jobs.infrastructure.sources import AtsReader, UrlReader
 from careerpilot.knowledge.application.services import KnowledgeService
 from careerpilot.knowledge.infrastructure.repositories import SQL_KNOWLEDGE_REPOS
 from careerpilot.orchestration.application.services import WorkflowService
@@ -73,11 +78,14 @@ class Container:
     knowledge: KnowledgeService
     documents: DocumentService
     extraction: ExtractionService
+    jobs: JobsService
     workflows: WorkflowService
     queue_app: procrastinate.App
     checkpoint_pool: AsyncConnectionPool[AsyncConnection[DictRow]]
     engine: LangGraphEngine
     http: httpx.AsyncClient = field(default_factory=httpx.AsyncClient)
+    # Reads job sources: public addresses only (jobs/infrastructure/http.py).
+    public_http: httpx.AsyncClient = field(default_factory=public_client)
 
     async def start(self) -> None:
         await self.checkpoint_pool.open()
@@ -88,6 +96,7 @@ class Container:
         await self.queue_app.close_async()
         await self.checkpoint_pool.close()
         await self.http.aclose()
+        await self.public_http.aclose()
         await self.db.dispose()
 
     async def run_worker(self, **options: object) -> None:
@@ -97,6 +106,7 @@ class Container:
                 SERVICE_KEY: self.workflows,
                 DOCUMENT_SERVICE_KEY: self.documents,
                 EXTRACTION_SERVICE_KEY: self.extraction,
+                JOBS_SERVICE_KEY: self.jobs,
             },
             **options,  # type: ignore[arg-type]
         )
@@ -149,6 +159,7 @@ def build_container(
     scanner: MalwareScanner | None = None,
     extractor: TextExtractor | None = None,
     fact_extractor: FactExtractor | object | None = _NO_EXTRACTOR,
+    public_http: httpx.AsyncClient | None = None,
 ) -> Container:
     db = Database(settings.database_url)
     # Outbound HTTP: no redirects followed, bounded timeouts (callers may tighten further).
@@ -182,6 +193,7 @@ def build_container(
     )
     register_document_tasks(queue_app)
     register_extraction_tasks(queue_app)
+    register_job_tasks(queue_app)
     checkpoint_pool: AsyncConnectionPool[AsyncConnection[DictRow]] = AsyncConnectionPool(
         libpq_url(settings.database_url),
         open=False,
@@ -232,6 +244,21 @@ def build_container(
         queue=ProcrastinateQueue(queue_app),
         monthly_budget_microusd=round(settings.llm_monthly_budget_usd * 1_000_000),
     )
+    public_http = public_http or public_client()
+    ats = AtsReader(public_http)
+    jobs = JobsService(
+        tx=db.transaction,
+        repos=JobRepos(
+            jobs=lambda tx: SqlJobRepository(_session(tx)),
+            events=lambda tx: SqlActivityFeed(_session(tx)),
+            audit=lambda tx: SqlAuditLog(_session(tx)),
+        ),
+        boards=ats,
+        pages=UrlReader(public_http, ats),
+        knowledge=knowledge,
+        queue=ProcrastinateQueue(queue_app),
+        due=SqlDueUsers(db),
+    )
     return Container(
         settings=settings,
         db=db,
@@ -240,9 +267,11 @@ def build_container(
         knowledge=knowledge,
         documents=documents,
         extraction=extraction,
+        jobs=jobs,
         workflows=workflows,
         queue_app=queue_app,
         checkpoint_pool=checkpoint_pool,
         engine=engine,
         http=http,
+        public_http=public_http,
     )

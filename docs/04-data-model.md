@@ -114,6 +114,23 @@ As built in Phase 1 part B ([ADR-0011](adr/0011-ai-cv-extraction.md)):
 | `fact_suggestions` (added) | parent_suggestion_id: composite FK (with user_id) to the experience suggestion an achievement was found under |
 
 ### Jobs & matching (global vs per-user)
+**As built in Phase 2** ([ADR-0012](adr/0012-job-discovery.md)): postings are **per user**, not
+global, and every jobs table has row-level security.
+
+| Table | Key columns |
+|---|---|
+| `job_boards` | id, user_id, kind (`greenhouse`/`lever`/`ashby`), token (unique per user, case-insensitive), name, enabled, last_run_at, last_error, last_count |
+| `job_postings` | id, user_id, title, company, company_norm, description (plain text, ≤ 50 000 chars), fingerprint (unique per user), simhash bigint, location, remote (`onsite`/`hybrid`/`remote`/`unknown`), employment_type, apply_url, posted_at, status (`open`/`closed`), decision (`new`/`shortlisted`/`dismissed`), starred, discovered_via, first_seen_at, last_seen_at |
+| `job_sightings` | id, user_id, posting_id (composite FK with user_id), source, external_id (unique per user and source), source_url, source_ref (board token), collected_at, last_seen_at |
+| `discovery_runs` | id, user_id, trigger (`manual`/`scheduled`), status (`running`/`done`/`failed`), boards, fetched, new, updated, filtered_out, closed, errors jsonb, created_at, finished_at |
+
+The app role cannot delete postings (they are closed instead). `due_discovery_users(older_than,
+limit)` is a security-definer function that returns only the ids of users whose daily search
+is due.
+
+The planned design below (global postings, requirements, matching) is kept for Phase 3, where
+requirement extraction will be cached by description hash rather than shared through rows.
+
 | Table | Scope | Key columns |
 |---|---|---|
 | `job_sources` | global | id, kind, name, enabled, config jsonb, rate_limit, tos_reviewed_at |

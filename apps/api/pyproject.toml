@@ -90,6 +90,7 @@ containers = [
   "careerpilot.knowledge",
   "careerpilot.documents",
   "careerpilot.extraction",
+  "careerpilot.jobs",
 ]
 
 [[tool.importlinter.contracts]]
@@ -102,6 +103,7 @@ source_modules = [
   "careerpilot.knowledge.domain",
   "careerpilot.documents.domain",
   "careerpilot.extraction.domain",
+  "careerpilot.jobs.domain",
 ]
 forbidden_modules = ["fastapi", "sqlalchemy", "asyncpg", "starlette", "langgraph", "procrastinate", "careerpilot.shared.infrastructure"]
 
@@ -115,6 +117,7 @@ source_modules = [
   "careerpilot.knowledge.application",
   "careerpilot.documents.application",
   "careerpilot.extraction.application",
+  "careerpilot.jobs.application",
 ]
 forbidden_modules = ["fastapi", "sqlalchemy", "asyncpg", "starlette", "langgraph", "procrastinate", "psycopg"]
 
@@ -184,3 +187,23 @@ source_modules = [
   "careerpilot.extraction.api",
 ]
 forbidden_modules = ["anthropic"]
+
+[[tool.importlinter.contracts]]
+name = "Only the composition root uses jobs; jobs reads knowledge, never the reverse"
+type = "forbidden"
+source_modules = [
+  "careerpilot.identity",
+  "careerpilot.governance",
+  "careerpilot.orchestration",
+  "careerpilot.knowledge",
+  "careerpilot.documents",
+  "careerpilot.extraction",
+  "careerpilot.shared",
+]
+forbidden_modules = ["careerpilot.jobs"]
+
+[[tool.importlinter.contracts]]
+name = "Outbound HTTP for job sources stays in jobs infrastructure"
+type = "forbidden"
+source_modules = ["careerpilot.jobs.domain", "careerpilot.jobs.application"]
+forbidden_modules = ["httpx", "httpcore", "anyio"]

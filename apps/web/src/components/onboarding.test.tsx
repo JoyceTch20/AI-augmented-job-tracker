@@ -55,7 +55,7 @@ describe("runMessage", () => {
 });
 
 describe("onboardingSteps", () => {
-  const base = { hasName: false, hasCv: false, facts: 0, pendingSuggestions: 0, hasTargets: false };
+  const base = { hasName: false, hasCv: false, facts: 0, pendingSuggestions: 0, hasTargets: false, hasJobSource: false };
 
   it("starts with everything to do", () => {
     expect(onboardingSteps(base).every((s) => !s.done)).toBe(true);

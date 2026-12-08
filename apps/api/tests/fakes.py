@@ -1,7 +1,10 @@
 """Test doubles for external systems."""
 
+import json
 from dataclasses import dataclass
 from urllib.parse import urlencode
+
+import httpx
 
 from careerpilot.documents.application.ports import ScannerUnavailableError
 from careerpilot.documents.domain.documents import ScanResult, ScanStatus
@@ -85,3 +88,44 @@ class FakeFactExtractor:
 class FakeExtraction:
     candidates: list[Candidate]
     usage: LlmUsage
+
+
+class FakeJobWeb:
+    """Stands in for the internet when reading job sources: URL -> (status, content type, body).
+
+    Requests to unknown URLs get a 404; URLs in `down` fail to connect. `requests` records every
+    URL asked for.
+    """
+
+    def __init__(self) -> None:
+        self.pages: dict[str, tuple[int, str, bytes, dict[str, str]]] = {}
+        self.down: set[str] = set()
+        self.requests: list[str] = []
+
+    def add(
+        self,
+        url: str,
+        body: object,
+        *,
+        status: int = 200,
+        content_type: str | None = None,
+        headers: dict[str, str] | None = None,
+    ) -> None:
+        if isinstance(body, bytes | str):
+            data = body.encode() if isinstance(body, str) else body
+            kind = content_type or "text/html; charset=utf-8"
+        else:
+            data = json.dumps(body).encode()
+            kind = content_type or "application/json"
+        self.pages[url] = (status, kind, data, headers or {})
+
+    def handle(self, request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        self.requests.append(url)
+        if url in self.down:
+            raise httpx.ConnectError("connection refused", request=request)
+        status, kind, data, headers = self.pages.get(url, (404, "text/plain", b"not found", {}))
+        return httpx.Response(status, headers={"content-type": kind, **headers}, content=data)
+
+    def client(self) -> httpx.AsyncClient:
+        return httpx.AsyncClient(transport=httpx.MockTransport(self.handle), follow_redirects=False)

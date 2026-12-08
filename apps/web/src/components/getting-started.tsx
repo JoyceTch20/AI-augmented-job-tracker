@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { Card } from "@/components/ui/card";
 import { useDocuments } from "@/lib/api/documents";
+import { useBoards, useJobs } from "@/lib/api/jobs";
 import { useFacts, usePreferences, useProfile, useSuggestions } from "@/lib/api/knowledge";
 
 export type Step = { id: string; label: string; href: string; done: boolean; hint: string };
@@ -14,6 +15,7 @@ type Inputs = {
   facts: number;
   pendingSuggestions: number;
   hasTargets: boolean;
+  hasJobSource: boolean;
 };
 
 /** The onboarding checklist, from what the user has already done. Exported for tests. */
@@ -35,6 +37,13 @@ export function onboardingSteps(i: Inputs): Step[] {
       done: i.hasTargets,
       hint: "Target job titles, places and contract types.",
     },
+    {
+      id: "jobs",
+      label: "Follow the companies you like",
+      href: "/jobs",
+      done: i.hasJobSource,
+      hint: "Their job boards are read daily; you can also add a job from a link.",
+    },
   ];
 }
 
@@ -44,7 +53,10 @@ export function GettingStarted() {
   const documents = useDocuments();
   const facts = useFacts();
   const suggestions = useSuggestions();
-  if (!profile.data || !preferences.data || !documents.data || !facts.data || !suggestions.data) return null;
+  const boards = useBoards();
+  const jobs = useJobs({ include_closed: true });
+  const loaded = [profile, preferences, documents, facts, suggestions, boards, jobs].every((q) => q.data);
+  if (!loaded || !profile.data || !preferences.data || !documents.data || !facts.data || !suggestions.data) return null;
 
   const steps = onboardingSteps({
     hasName: !!(profile.data.first_name || profile.data.headline),
@@ -52,6 +64,7 @@ export function GettingStarted() {
     facts: Object.values(facts.data).reduce((n, list) => n + list.length, 0),
     pendingSuggestions: suggestions.data.length,
     hasTargets: (preferences.data.target_titles ?? []).length > 0,
+    hasJobSource: (boards.data?.length ?? 0) > 0 || (jobs.data?.length ?? 0) > 0,
   });
   const done = steps.filter((s) => s.done).length;
   if (done === steps.length) return null;

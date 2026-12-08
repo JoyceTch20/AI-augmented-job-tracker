@@ -130,6 +130,33 @@ As built in Phase 1 ([ADR-0010](adr/0010-document-storage-and-processing.md)):
 - LaTeX compile in `latex-sandbox`: Tectonic with no shell-escape, `--untrusted`, bundle pre-cached, **network disabled** (`network_mode: none`), read-only root FS, tmpfs workdir, 30 s CPU limit, 512 MB memory. Template rendering escapes all content (`\`, `{`, `}`, `$`, `&`, `#`, `^`, `_`, `~`, `%`) via a tested filter.
 - Generated content rendered in the UI is sanitised (Markdown → safe HTML, no raw HTML).
 
+## 6b. Outbound fetching of job sources (as built, Phase 2; ADR-0012)
+- **Only what the user asked for:** boards they follow, through the ATS's public JSON API, and
+  single pages they name. No crawling and no following of links found in pages.
+- **Restricted sites** (LinkedIn, Indeed, Glassdoor, Welcome to the Jungle, APEC, Monster) are
+  refused before any request; the user pastes the text instead.
+- **robots.txt** is honoured for every page read (RFC 9309; unreachable or 5xx means refused).
+  401, 403 and 429 answers stop the read.
+- **SSRF:**
+  - URL checks: http(s) only, no credentials, ports 80 and 443 only, no private names or IP
+    literals.
+  - Connect-time IP check in the HTTP backend, so DNS rebinding cannot reach internal
+    addresses.
+  - Redirects checked one by one (at most 3).
+  - Size caps and short timeouts.
+- **Identifiable user agent;** no proxies and no fingerprint spoofing.
+- **Untrusted content:**
+  - Descriptions become plain text on the server and are never rendered as HTML.
+  - Only http(s) links reach the page, opening with `noopener noreferrer nofollow`.
+- **Limits:**
+  - 30 imports per hour per user;
+  - one manual search per 10 minutes;
+  - 50 boards per user, 500 jobs per board.
+- **Isolation:**
+  - Jobs tables have RLS, and sightings reference postings through a composite key including
+    `user_id`.
+  - The daily scheduler sees only user ids, through a security-definer function.
+
 ## 7. Web automation rules (P2)
 - Domain allowlist per ATS; navigation outside it → stop.
 - Hard stops: login forms, CAPTCHA/bot-protection markers, `robots.txt` disallow for the path, HTTP 403/429, unknown required fields.

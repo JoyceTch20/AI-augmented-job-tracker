@@ -78,17 +78,24 @@ A run's progress arrives as `extraction.status` events; its results are ordinary
 Failure reasons: `no_consent`, `budget_exceeded`, `refused`, `too_long`, `invalid_output`,
 `provider_unavailable`, `not_configured`, `text_unavailable`, `stale`, `internal`.
 
-### Jobs & matching
+### Jobs & discovery
+As built in Phase 2 ([ADR-0012](adr/0012-job-discovery.md)):
+
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/jobs?status=&min_score=&q=&source=&remote=&sort=` | user's job feed (`user_jobs` + posting + latest match) |
-| GET | `/jobs/{user_job_id}` | detail incl. requirements, sightings, match |
-| POST | `/jobs/import-url` `{url}` | manual URL import (202 + run) |
-| POST | `/jobs/{id}/shortlist` · `/dismiss` · `/star` | user decisions |
-| POST | `/jobs/{id}/match` | recompute match |
-| POST | `/discovery/runs` | trigger discovery now |
-| GET | `/discovery/sources` | sources, enabled state, last run stats |
-| GET/PUT | `/matching/config` | preset / weights |
+| GET | `/jobs?decision=&starred=&q=&source=&remote=&include_closed=&limit=&offset=` | the user's jobs, newest first; closed ones only with `include_closed` |
+| GET | `/jobs/{id}` | detail with the plain-text description and every sighting |
+| PATCH | `/jobs/{id}` `{decision?, starred?}` | shortlist, dismiss, back to review, star |
+| POST | `/jobs/import-url` `{url}` | read one job page now: 201 new, 200 already known. 422 `URL_INVALID`, `URL_NOT_PUBLIC`, `SOURCE_RESTRICTED`, `ROBOTS_DISALLOWED`, `PAGE_NOT_A_JOB`, `PAGE_TOO_LARGE`; 404 `SOURCE_NOT_FOUND`; 409 `SOURCE_UNAVAILABLE`; 429 `RATE_LIMITED` |
+| POST | `/jobs/import-text` `{title, company, text, location?, url?}` | add pasted text: 201 or 200 as above; 422 `TEXT_TOO_SHORT` |
+| GET | `/job-sources` | supported board sources, their docs and `tos_reviewed_at` |
+| GET · POST | `/job-boards` `{kind, token}` | followed boards; following reads the board once to check it. 409 `BOARD_EXISTS`, 422 `BOARD_TOKEN`, `SOURCE_KIND`, `TOO_MANY_BOARDS`, 404 `SOURCE_NOT_FOUND` |
+| PATCH · DELETE | `/job-boards/{id}` `{enabled}` | pause or resume; unfollow (its postings stay) |
+| POST | `/discovery/runs` | 202: search the followed boards now. 409 `NO_BOARDS`; 429 `DISCOVERY_COOLDOWN` (10 minutes) |
+| GET | `/discovery/runs?limit=` | recent runs with counts and per-board errors |
+
+A run's progress arrives as `discovery.status` events. Matching (`/jobs/{id}/match`,
+`/matching/config`) comes in Phase 3.
 
 ### Applications & document generation
 | Method | Path | Purpose |
@@ -179,5 +186,6 @@ data: {"run_id":"…","workflow":"prepare_application","node":"ValidateFacts","s
 | Auth endpoints | 10/min/IP, progressive lockout per account |
 | General API | 300/min/user |
 | Run-starting endpoints | 30/hour/user |
-| Manual URL import | 50/day/user |
+| Job imports (link or text) | 30/hour/user (as built) |
+| Manual discovery | once per 10 minutes/user (as built) |
 | Approvals decision | 60/min/user |

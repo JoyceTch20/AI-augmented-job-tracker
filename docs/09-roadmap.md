@@ -46,6 +46,15 @@ Built (see [phase-1 report](phases/phase-1-report.md)). Part A: facts, profile a
 **Exit:** upload a real CV, validate extracted facts, edit everything; provenance correct in DB.
 
 ## Phase 2: Job intake & discovery (FR-02)
+Built (see [phase-2 report](phases/phase-2-report.md)):
+- Greenhouse, Lever and Ashby boards; links (ATS API or JSON-LD, robots-aware, SSRF-safe); pasted text.
+- Per-user postings with deduplication and closing.
+- Manual and daily runs; a jobs page with decisions.
+
+France Travail and Adzuna are deferred until credentials are available (ADR-0012).
+
+**Exit criterion still open:** a daily run against real boards in a deployed environment. Tests
+use recorded payloads on a fake web.
 - `JobSourceConnector` protocol + `UserUrlConnector`, `FranceTravailConnector`, `GreenhouseConnector`, `LeverConnector`, `AshbyConnector`, `AdzunaConnector`.
 - Quarantined extraction, normalisation, simhash dedup, sightings.
 - Scheduler (daily per user) + manual run + rate limiting.

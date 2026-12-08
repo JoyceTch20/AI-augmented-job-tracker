@@ -7,6 +7,7 @@ describe("invalidationsFor", () => {
     expect(invalidationsFor("run.status")).toEqual([["runs"], ["approvals"]]);
     expect(invalidationsFor("document.status")).toEqual([["documents"]]);
     expect(invalidationsFor("extraction.status")).toEqual([["extraction-runs"], ["suggestions"], ["ai-status"]]);
+    expect(invalidationsFor("discovery.status")).toEqual([["discovery-runs"], ["jobs"], ["job-boards"]]);
   });
 
   it("ignores unknown events", () => {
